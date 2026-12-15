@@ -1,0 +1,230 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --salvia: #e6ebe8;
+  --salvia-profunda: #d9e1dd;
+  --papel: #f8faf9;
+  --pino: #2b3f36;
+  --pino-noche: #1e2c26;
+  --durazno: #dba58d;
+  --durazno-claro: #ecc7b6;
+  --arcilla: #9c5236;
+  --grafito: #1b2621;
+  --liquen: #46544d;
+  --escarcha: #c8d3ce;
+
+  --fondo: var(--salvia);
+  --superficie: var(--papel);
+  --superficie-2: var(--salvia-profunda);
+  --texto: var(--grafito);
+  --texto-suave: var(--liquen);
+  --borde: var(--escarcha);
+  --primario: var(--pino);
+  --primario-texto: #f3f6f4;
+  --realce: var(--durazno);
+  --realce-texto: var(--grafito);
+  --bloque: var(--pino);
+  --bloque-texto: #e9efec;
+  --acento: var(--arcilla);
+  --exito: #2e7050;
+  --peligro: #a8322a;
+  --aviso: #8a5a0e;
+  --anillo: var(--durazno);
+  --grafico-1: #2b3f36;
+  --grafico-2: #dba58d;
+  --grafico-3: #8fa89c;
+  --grafico-4: #9c5236;
+  --grafico-5: #56655e;
+  --grafico-6: #c9a86a;
+}
+
+.dark {
+  --salvia: #121a16;
+  --salvia-profunda: #1d2924;
+  --papel: #17221d;
+  --pino: #a9c9b8;
+  --pino-noche: #0d1411;
+  --durazno: #e2ae96;
+  --durazno-claro: #5a3a2c;
+  --arcilla: #eba386;
+  --grafito: #e5ece8;
+  --liquen: #9db0a7;
+  --escarcha: #2b3a33;
+
+  --primario-texto: #121a16;
+  --realce-texto: #121a16;
+  --bloque: #1f3a2f;
+  --bloque-texto: #e5ece8;
+  --exito: #5fbf8c;
+  --peligro: #f07a6f;
+  --aviso: #e0ad4f;
+  --grafico-1: #a9c9b8;
+  --grafico-2: #e2ae96;
+  --grafico-3: #6f8f80;
+  --grafico-4: #d9826a;
+  --grafico-5: #c4d2cb;
+  --grafico-6: #d8b877;
+}
+
+@theme inline {
+  --color-fondo: var(--fondo);
+  --color-superficie: var(--superficie);
+  --color-superficie-2: var(--superficie-2);
+  --color-texto: var(--texto);
+  --color-texto-suave: var(--texto-suave);
+  --color-borde: var(--borde);
+  --color-primario: var(--primario);
+  --color-primario-texto: var(--primario-texto);
+  --color-realce: var(--realce);
+  --color-realce-texto: var(--realce-texto);
+  --color-bloque: var(--bloque);
+  --color-bloque-texto: var(--bloque-texto);
+  --color-acento: var(--acento);
+  --color-exito: var(--exito);
+  --color-peligro: var(--peligro);
+  --color-aviso: var(--aviso);
+  --color-anillo: var(--anillo);
+  --color-pino-noche: var(--pino-noche);
+  --font-display: 'Marcellus', 'Trajan Pro', serif;
+  --font-guion: 'Pinyon Script', cursive;
+  --font-sans: 'Jost', system-ui, sans-serif;
+  --radius-sm: 1px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-xl: 3px;
+  --radius-2xl: 4px;
+  --radius-3xl: 4px;
+  --shadow-sm: 0 1px 0 rgb(27 38 33 / 0.05);
+  --shadow-md: 0 2px 6px rgb(27 38 33 / 0.08);
+  --shadow-lg: 0 10px 24px -12px rgb(27 38 33 / 0.28);
+  --shadow-xl: 0 18px 40px -18px rgb(27 38 33 / 0.35);
+  --shadow-2xl: 0 28px 60px -24px rgb(27 38 33 / 0.45);
+  --ease-navaja: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@utility font-titulo {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+@utility font-cifra {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+@utility contenedor {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+  @media (width >= 40rem) {
+    padding-inline: 2rem;
+  }
+}
+
+@utility rotulo {
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+html {
+  font-size: 106.25%;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  font-synthesis-weight: none;
+}
+
+.font-display {
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.1;
+}
+
+* {
+  border-color: var(--borde);
+}
+
+::selection {
+  background: var(--durazno);
+  color: var(--grafito);
+}
+
+:focus-visible {
+  outline-color: var(--anillo);
+}
+
+.foto-bn {
+  filter: grayscale(1) contrast(1.05);
+}
+
+.trama-lineas {
+  background-image: repeating-linear-gradient(90deg, transparent 0 22px, rgb(255 255 255 / 0.03) 22px 23px);
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes titilar {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(0.82) rotate(12deg);
+  }
+}
+
+.animar-aparicion {
+  animation: aparecer 0.4s var(--ease-navaja) both;
+}
+
+.animar-giro {
+  animation: girar 28s linear infinite;
+}
+
+.animar-titileo {
+  animation: titilar 4.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animar-aparicion,
+  .animar-giro,
+  .animar-titileo {
+    animation: none;
+  }
+}

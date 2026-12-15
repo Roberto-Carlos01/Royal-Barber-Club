@@ -1,0 +1,119 @@
+import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, Res } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import { ConfigService } from '@nestjs/config';
+import { Request, Response } from 'express';
+import { Publico } from '../../comun/decoradores/publico.decorador';
+import { UsuarioActual } from '../../comun/decoradores/usuario-actual.decorador';
+import { UsuarioSesion } from '../../comun/interfaces/usuario-sesion.interface';
+import { AutenticacionServicio, ResultadoSesion } from './autenticacion.servicio';
+import { UsuariosServicio } from '../usuarios/usuarios.servicio';
+import {
+  CambiarContrasenaDto,
+  IniciarSesionDto,
+  OlvideContrasenaDto,
+  ReenviarVerificacionDto,
+  RegistroDto,
+  RestablecerContrasenaDto,
+  TokenDto,
+} from './dto/autenticacion.dto';
+
+const COOKIE_REFRESCO = 'token_refresco';
+
+@ApiTags('Autenticación')
+@Controller('autenticacion')
+export class AutenticacionControlador {
+  private readonly cookieSegura: boolean;
+
+  constructor(
+    private readonly servicio: AutenticacionServicio,
+    private readonly usuarios: UsuariosServicio,
+    configuracion: ConfigService,
+  ) {
+    this.cookieSegura = configuracion.get<string>('ENTORNO') === 'produccion';
+  }
+
+  @Publico()
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Post('registro')
+  registrar(@Body() dto: RegistroDto) {
+    return this.servicio.registrar(dto);
+  }
+
+  @Publico()
+  @HttpCode(HttpStatus.OK)
+  @Post('verificar-correo')
+  verificarCorreo(@Body() dto: TokenDto) {
+    return this.servicio.verificarCorreo(dto.token);
+  }
+
+  @Publico()
+  @Throttle({ default: { limit: 3, ttl: 60000 } })
+  @HttpCode(HttpStatus.OK)
+  @Post('reenviar-verificacion')
+  reenviarVerificacion(@Body() dto: ReenviarVerificacionDto) {
+    return this.servicio.reenviarVerificacion(dto.correo);
+  }
+
+  @Publico()
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @HttpCode(HttpStatus.OK)
+  @Post('iniciar-sesion')
+  async iniciarSesion(@Body() dto: IniciarSesionDto, @Res({ passthrough: true }) respuesta: Response) {
+    return this.responderSesion(await this.servicio.iniciarSesion(dto), respuesta);
+  }
+
+  @Publico()
+  @HttpCode(HttpStatus.OK)
+  @Post('refrescar')
+  async refrescar(@Req() peticion: Request, @Res({ passthrough: true }) respuesta: Response) {
+    return this.responderSesion(await this.servicio.refrescar(peticion.cookies?.[COOKIE_REFRESCO]), respuesta);
+  }
+
+  @Publico()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Post('cerrar-sesion')
+  async cerrarSesion(@Req() peticion: Request, @Res({ passthrough: true }) respuesta: Response) {
+    await this.servicio.cerrarSesion(peticion.cookies?.[COOKIE_REFRESCO]);
+    respuesta.clearCookie(COOKIE_REFRESCO, { path: '/api/v1/autenticacion' });
+  }
+
+  @Publico()
+  @Throttle({ default: { limit: 3, ttl: 60000 } })
+  @HttpCode(HttpStatus.OK)
+  @Post('olvide-contrasena')
+  olvideContrasena(@Body() dto: OlvideContrasenaDto) {
+    return this.servicio.solicitarRecuperacion(dto.correo);
+  }
+
+  @Publico()
+  @HttpCode(HttpStatus.OK)
+  @Post('restablecer-contrasena')
+  restablecer(@Body() dto: RestablecerContrasenaDto) {
+    return this.servicio.restablecerContrasena(dto.token, dto.nuevaContrasena);
+  }
+
+  @ApiBearerAuth()
+  @Get('perfil')
+  perfil(@UsuarioActual() usuario: UsuarioSesion) {
+    return this.usuarios.construirSesion(usuario.id);
+  }
+
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.OK)
+  @Post('cambiar-contrasena')
+  cambiarContrasena(@UsuarioActual() usuario: UsuarioSesion, @Body() dto: CambiarContrasenaDto) {
+    return this.usuarios.cambiarContrasena(usuario.id, dto.contrasenaActual, dto.nuevaContrasena);
+  }
+
+  private responderSesion(resultado: ResultadoSesion, respuesta: Response) {
+    respuesta.cookie(COOKIE_REFRESCO, resultado.tokenRefresco, {
+      httpOnly: true,
+      secure: this.cookieSegura,
+      sameSite: 'lax',
+      path: '/api/v1/autenticacion',
+      maxAge: this.servicio.duracionRefrescoMs,
+    });
+    return { tokenAcceso: resultado.tokenAcceso, usuario: resultado.usuario };
+  }
+}

@@ -1,0 +1,23 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: barberia_postgres
+    environment:
+      POSTGRES_USER: barberia
+      POSTGRES_PASSWORD: barberia
+      POSTGRES_DB: royal_barber
+      TZ: America/La_Paz
+    ports:
+      - "5432:5432"
+    volumes:
+      - datos_postgres:/var/lib/postgresql/data
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: barberia_mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+volumes:
+  datos_postgres:

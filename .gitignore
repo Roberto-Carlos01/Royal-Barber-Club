@@ -1,0 +1,88 @@
+# ==============================================================================
+# Variables de entorno y secretos (NUNCA subir a GitHub)
+# ==============================================================================
+.env
+.env.*
+!.env.example
+
+# ==============================================================================
+# Dependencias y cachés de Node.js / Gestores de paquetes
+# ==============================================================================
+node_modules/
+.npm/
+.pnpm-store/
+.yarn/
+.pnp.*
+*.tsbuildinfo
+.eslintcache
+.oxlintcache
+
+# ==============================================================================
+# Logs y depuración
+# ==============================================================================
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# ==============================================================================
+# Backend (NestJS / TypeORM / Jest / Archivos subidos)
+# ==============================================================================
+backend/dist/
+backend/build/
+backend/coverage/
+backend/.nyc_output/
+backend/uploads/
+uploads/
+*.sqlite
+*.sqlite3
+
+# ==============================================================================
+# Frontend (React / Vite / PWA / Vitest)
+# ==============================================================================
+frontend/dist/
+frontend/dist-ssr/
+frontend/dev-dist/
+frontend/coverage/
+frontend/.vite/
+dist/
+dist-ssr/
+dev-dist/
+build/
+coverage/
+*.local
+vite.config.ts.timestamp-*
+
+# ==============================================================================
+# Documentación (docs/ y archivos de Office)
+# ==============================================================================
+# Archivos temporales y de bloqueo al abrir .docx/.xlsx/.pptx
+~$*
+.~lock.*
+*.tmp
+*.bak
+# Cachés y salidas si se genera documentación estática
+docs/.vitepress/cache/
+docs/.vitepress/dist/
+docs/_site/
+docs/site/
+
+# ==============================================================================
+# Sistema operativo y editores / IDEs
+# ==============================================================================
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+*~
