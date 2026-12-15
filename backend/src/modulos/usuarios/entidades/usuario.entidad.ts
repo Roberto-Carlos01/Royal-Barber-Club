@@ -33,6 +33,12 @@ export class Usuario extends EntidadBase {
   @Column({ type: 'timestamptz', nullable: true })
   ultimoAcceso: Date | null;
 
+  @Column({ type: 'int', default: 0 })
+  intentosFallidos: number;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  bloqueadoHasta: Date | null;
+
   @OneToOne(() => Empleado, (empleado) => empleado.usuario)
   empleado?: Empleado;
 

@@ -5,6 +5,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, Mail, XCircle } from 'lucide-react';
 import { DisenoAutenticacion } from '../diseno-autenticacion';
 import { esquemaCorreo, esquemaRestablecer, type DatosCorreo, type DatosRestablecer } from '../esquemas';
+import { IndicadorFortaleza } from '../componentes/indicador-fortaleza';
 import { Campo } from '@/componentes/comunes/campo';
 import { Entrada } from '@/componentes/ui/entrada';
 import { Boton } from '@/componentes/ui/boton';
@@ -65,7 +66,8 @@ export function PaginaRestablecerContrasena() {
   const token = parametros.get('token') ?? '';
   const [mensaje, setMensaje] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
-  const formulario = useForm<DatosRestablecer>({ resolver: zodResolver(esquemaRestablecer) });
+  const formulario = useForm<DatosRestablecer>({ resolver: zodResolver(esquemaRestablecer), defaultValues: { nuevaContrasena: '', confirmacion: '' } });
+  const nuevaContrasena = formulario.watch('nuevaContrasena');
 
   const enviarFormulario = formulario.handleSubmit(async (datos) => {
     setError(null);
@@ -90,6 +92,7 @@ export function PaginaRestablecerContrasena() {
           {Boolean(error) && <MensajeError error={error} />}
           <Campo etiqueta="Nueva contraseña" error={formulario.formState.errors.nuevaContrasena?.message}>
             <Entrada type="password" autoComplete="new-password" {...formulario.register('nuevaContrasena')} />
+            <IndicadorFortaleza contrasena={nuevaContrasena} />
           </Campo>
           <Campo etiqueta="Confirmar contraseña" error={formulario.formState.errors.confirmacion?.message}>
             <Entrada type="password" autoComplete="new-password" {...formulario.register('confirmacion')} />

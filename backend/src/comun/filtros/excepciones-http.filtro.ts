@@ -18,17 +18,23 @@ export class ExcepcionesHttpFiltro implements ExceptionFilter {
     let codigoEstado = HttpStatus.INTERNAL_SERVER_ERROR;
     let mensaje = 'Error interno del servidor';
     let errores: ErrorCampo[] | undefined;
+    let detalles: Record<string, unknown> | undefined;
 
     if (excepcion instanceof HttpException) {
       codigoEstado = excepcion.getStatus();
-      const cuerpo = excepcion.getResponse() as string | { message?: string | string[] };
+      const cuerpo = excepcion.getResponse() as string | { message?: string | string[]; detalles?: Record<string, unknown> };
       if (typeof cuerpo === 'string') {
         mensaje = cuerpo;
-      } else if (Array.isArray(cuerpo.message)) {
-        mensaje = 'Datos de entrada inválidos';
-        errores = cuerpo.message.map((texto) => ({ campo: texto.split(' ')[0], mensaje: texto }));
-      } else if (cuerpo.message) {
-        mensaje = cuerpo.message;
+      } else {
+        if (Array.isArray(cuerpo.message)) {
+          mensaje = 'Datos de entrada inválidos';
+          errores = cuerpo.message.map((texto) => ({ campo: texto.split(' ')[0], mensaje: texto }));
+        } else if (cuerpo.message) {
+          mensaje = cuerpo.message;
+        }
+        if (cuerpo.detalles) {
+          detalles = cuerpo.detalles;
+        }
       }
     } else if (excepcion instanceof QueryFailedError) {
       const codigo = (excepcion as QueryFailedError & { code?: string }).code;
@@ -49,6 +55,7 @@ export class ExcepcionesHttpFiltro implements ExceptionFilter {
       codigoEstado,
       mensaje,
       errores,
+      detalles,
       ruta: peticion.url,
       fecha: new Date().toISOString(),
     });

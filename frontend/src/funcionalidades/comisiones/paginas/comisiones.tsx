@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CheckCircle2, FileCheck2 } from 'lucide-react';
+import { CheckCircle2, Coins, FileCheck2, TrendingUp } from 'lucide-react';
 import { useConsulta, useListado, useMutacion, useSucursalActiva, enviar } from '@/api/consultas';
 import { useSesion } from '@/almacen/sesion.almacen';
 import type { Comision, Liquidacion, Paginado, ResumenComision } from '@/tipos/contratos';
@@ -12,10 +12,10 @@ import { Tabla, Td, Th, Fila } from '@/componentes/ui/tabla';
 import { Tarjeta } from '@/componentes/ui/tarjeta';
 import { Boton } from '@/componentes/ui/boton';
 import { Entrada } from '@/componentes/ui/entrada';
+import { Dialogo } from '@/componentes/ui/dialogo';
 import { Insignia } from '@/componentes/ui/insignia';
 import { Pestanas, ListaPestanas, Pestana, ContenidoPestana } from '@/componentes/ui/pestanas';
 import { dayjs, fecha, fechaHora, hoyIso, moneda } from '@/lib/utilidades';
-import { Coins, TrendingUp } from 'lucide-react';
 
 type ListaComisiones = Paginado<Comision> & { totalComisiones: number; totalGenerado: number };
 
@@ -25,6 +25,7 @@ export default function PaginaComisiones() {
   const [periodo, setPeriodo] = useState({ desde: dayjs().startOf('month').format('YYYY-MM-DD'), hasta: hoyIso() });
   const [pagina, setPagina] = useState(1);
   const [paginaLiquidaciones, setPaginaLiquidaciones] = useState(1);
+  const [porLiquidar, setPorLiquidar] = useState<ResumenComision | null>(null);
   const filtro = { ...periodo, sucursalId };
   const { data: resumen, isLoading } = useConsulta<ResumenComision[]>(['comisiones', 'resumen'], '/comisiones/resumen', filtro, esGestion);
   const { data: detalle } = useConsulta<ListaComisiones>(['comisiones', 'detalle'], esGestion ? '/comisiones' : '/comisiones/mias', { ...filtro, pagina, limite: 15 });
@@ -32,7 +33,7 @@ export default function PaginaComisiones() {
   const invalidar = [['comisiones']];
   const liquidar = useMutacion(
     (empleadoId: string) => enviar.post('/comisiones/liquidaciones', { empleadoId, periodoInicio: periodo.desde, periodoFin: periodo.hasta }),
-    { exito: 'Liquidación generada', invalidar },
+    { exito: 'Liquidación generada', invalidar, alTerminar: () => setPorLiquidar(null) },
   );
   const pagar = useMutacion((id: string) => enviar.patch(`/comisiones/liquidaciones/${id}/pagar`), { exito: 'Liquidación marcada como pagada', invalidar });
 
@@ -92,8 +93,7 @@ export default function PaginaComisiones() {
                             tamano="sm"
                             variante="contorno"
                             disabled={fila.pendiente <= 0}
-                            cargando={liquidar.isPending && liquidar.variables === fila.empleadoId}
-                            onClick={() => liquidar.mutate(fila.empleadoId)}
+                            onClick={() => setPorLiquidar(fila)}
                           >
                             <FileCheck2 /> Liquidar
                           </Boton>
@@ -196,6 +196,47 @@ export default function PaginaComisiones() {
           </Tarjeta>
         </ContenidoPestana>
       </Pestanas>
+      <Dialogo
+        abierto={Boolean(porLiquidar)}
+        alCambiar={(abierto) => !abierto && setPorLiquidar(null)}
+        titulo="Generar liquidación de comisiones"
+        descripcion={porLiquidar ? `${porLiquidar.nombre} · ${fecha(periodo.desde)} al ${fecha(periodo.hasta)}` : undefined}
+        ancho="sm"
+        pie={
+          porLiquidar && (
+            <>
+              <Boton variante="contorno" onClick={() => setPorLiquidar(null)}>
+                Cancelar
+              </Boton>
+              <Boton cargando={liquidar.isPending} onClick={() => liquidar.mutate(porLiquidar.empleadoId)}>
+                <FileCheck2 /> Confirmar liquidación
+              </Boton>
+            </>
+          )
+        }
+      >
+        {porLiquidar && (
+          <div className="flex flex-col gap-3 text-sm">
+            <div className="rounded-xl bg-superficie-2/60 p-4">
+              <div className="flex justify-between text-texto-suave">
+                <span>Servicios / ventas</span>
+                <span className="font-semibold text-texto">{porLiquidar.cantidad}</span>
+              </div>
+              <div className="mt-1.5 flex justify-between text-texto-suave">
+                <span>Total generado</span>
+                <span className="font-semibold text-texto">{moneda(porLiquidar.generado)}</span>
+              </div>
+              <div className="mt-2 flex justify-between border-t border-borde pt-2 font-cifra text-lg">
+                <span>Pendiente a liquidar</span>
+                <span className="text-acento">{moneda(porLiquidar.pendiente)}</span>
+              </div>
+            </div>
+            <p className="text-xs text-texto-suave">
+              Se agruparán las comisiones pendientes dentro del periodo seleccionado para registrar su pago en la pestaña Liquidaciones.
+            </p>
+          </div>
+        )}
+      </Dialogo>
     </>
   );
 }

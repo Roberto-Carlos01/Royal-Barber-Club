@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: barberia-config
+  namespace: royal-barber
+data:
+  PUERTO: "3000"
+  ENTORNO: "produccion"
+  URL_FRONTEND: "http://localhost:30080"
+  BD_HOST: "postgres"
+  BD_PUERTO: "5432"
+  BD_NOMBRE: "royal_barber"
+  BD_REGISTRO: "false"
+  JWT_EXPIRACION_ACCESO: "15m"
+  JWT_DIAS_REFRESCO: "7"
+  REQUERIR_VERIFICACION_CORREO: "true"
+  MAX_INTENTOS_LOGIN: "3"
+  MINUTOS_BLOQUEO_LOGIN: "5"
+  SMTP_HOST: "mailpit"
+  SMTP_PUERTO: "1025"
+  SMTP_SEGURO: "false"
+  SMTP_REMITENTE: "Royal Barber Club <no-responder@royalbarber.bo>"
+  DIRECTORIO_ARCHIVOS: "uploads"

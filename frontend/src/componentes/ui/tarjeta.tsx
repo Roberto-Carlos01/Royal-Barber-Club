@@ -2,7 +2,7 @@ import type { HTMLAttributes } from 'react';
 import { cn } from '@/lib/utilidades';
 
 export function Tarjeta({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('rounded-md border border-borde/80 bg-superficie', className)} {...props} />;
+  return <div className={cn('rounded-2xl border border-borde/80 bg-superficie shadow-sm transition-shadow', className)} {...props} />;
 }
 
 export function EncabezadoTarjeta({ className, ...props }: HTMLAttributes<HTMLDivElement>) {

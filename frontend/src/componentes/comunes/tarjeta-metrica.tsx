@@ -11,22 +11,22 @@ interface PropiedadesMetrica {
 }
 
 const TONOS = {
-  primario: 'bg-primario/15 text-primario',
-  exito: 'bg-exito/15 text-exito',
-  aviso: 'bg-aviso/15 text-aviso',
-  peligro: 'bg-peligro/15 text-peligro',
+  primario: 'bg-realce/12 text-acento',
+  exito: 'bg-exito/12 text-exito',
+  aviso: 'bg-aviso/12 text-aviso',
+  peligro: 'bg-peligro/12 text-peligro',
 };
 
 export function TarjetaMetrica({ titulo, valor, icono: Icono, detalle, tono = 'primario' }: PropiedadesMetrica) {
   return (
-    <Tarjeta className="relative overflow-hidden p-5 animar-aparicion before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-realce">
+    <Tarjeta className="animar-aparicion relative overflow-hidden p-5 transition hover:-translate-y-0.5 hover:shadow-md">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="rotulo text-texto-suave">{titulo}</p>
           <p className="mt-3 font-cifra text-[28px] leading-none">{valor}</p>
-          {detalle && <p className="mt-1 text-xs text-texto-suave">{detalle}</p>}
+          {detalle && <p className="mt-2 text-xs text-texto-suave">{detalle}</p>}
         </div>
-        <div className={cn('rounded-full p-2.5', TONOS[tono])}>
+        <div className={cn('rounded-2xl p-3', TONOS[tono])}>
           <Icono className="size-5" />
         </div>
       </div>

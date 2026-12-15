@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { esquemaRegistro } from './esquemas';
+import { evaluarFortalezaContrasena } from './componentes/indicador-fortaleza';
 
 const base = {
   nombreCompleto: 'Luis Fernández',
@@ -9,6 +10,8 @@ const base = {
   contrasena: 'Clave1234',
   confirmacion: 'Clave1234',
   aceptaTerminos: true,
+  captchaId: 'captcha-id',
+  captchaRespuesta: 'AB34C',
 };
 
 describe('esquemaRegistro', () => {
@@ -26,5 +29,24 @@ describe('esquemaRegistro', () => {
 
   it('rechaza contraseñas sin números', () => {
     expect(esquemaRegistro.safeParse({ ...base, contrasena: 'soloLetras', confirmacion: 'soloLetras' }).success).toBe(false);
+  });
+
+  it('exige el código CAPTCHA', () => {
+    expect(esquemaRegistro.safeParse({ ...base, captchaRespuesta: '' }).success).toBe(false);
+  });
+});
+
+describe('evaluarFortalezaContrasena', () => {
+  it('clasifica como débil si es corta o solo tiene letras', () => {
+    expect(evaluarFortalezaContrasena('abc123').nivel).toBe('debil');
+    expect(evaluarFortalezaContrasena('sololetras').nivel).toBe('debil');
+  });
+
+  it('clasifica como intermedia cuando cumple 8+ caracteres con letras y números', () => {
+    expect(evaluarFortalezaContrasena('clave123').nivel).toBe('intermedia');
+  });
+
+  it('clasifica como fuerte con 10+ caracteres, mayúsculas, minúsculas, números y símbolo', () => {
+    expect(evaluarFortalezaContrasena('Barberia@2026').nivel).toBe('fuerte');
   });
 });

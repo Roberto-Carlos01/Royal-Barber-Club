@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Search, UserPlus } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ExternalLink, Search, UserPlus } from 'lucide-react';
 import { useListado, useSucursalActiva } from '@/api/consultas';
 import type { Empleado } from '@/tipos/contratos';
 import { EncabezadoPagina } from '@/componentes/comunes/encabezado-pagina';
@@ -11,16 +11,17 @@ import { Tabla, Td, Th, Fila } from '@/componentes/ui/tabla';
 import { Tarjeta } from '@/componentes/ui/tarjeta';
 import { Boton } from '@/componentes/ui/boton';
 import { Entrada, Selector } from '@/componentes/ui/entrada';
+import { Dialogo } from '@/componentes/ui/dialogo';
 import { Insignia, InsigniaEstado } from '@/componentes/ui/insignia';
 import { FormularioEmpleado } from '../componentes/formulario-empleado';
 
 const HORARIOS = { COMPLETO: 'Completo', MEDIO_TIEMPO: 'Medio tiempo', FINES_SEMANA: 'Fines de semana' };
 
 export default function PaginaEmpleados() {
-  const navegar = useNavigate();
   const sucursalId = useSucursalActiva();
   const [filtros, setFiltros] = useState({ pagina: 1, buscar: '', cargo: '', estado: '' });
   const [nuevo, setNuevo] = useState(false);
+  const [seleccionado, setSeleccionado] = useState<Empleado | null>(null);
   const { data, isLoading } = useListado<Empleado>(['empleados'], '/empleados', { ...filtros, sucursalId, limite: 15 });
 
   return (
@@ -73,7 +74,7 @@ export default function PaginaEmpleados() {
             </thead>
             <tbody>
               {data?.datos.map((empleado) => (
-                <Fila key={empleado.id} className="cursor-pointer" onClick={() => navegar(`/panel/empleados/${empleado.id}`)}>
+                <Fila key={empleado.id} className="cursor-pointer" onClick={() => setSeleccionado(empleado)}>
                   <Td>
                     <div className="flex items-center gap-3">
                       <Avatar nombre={empleado.nombreCompleto} foto={empleado.fotoUrl} />
@@ -100,6 +101,57 @@ export default function PaginaEmpleados() {
         <Paginador meta={data?.meta} alCambiar={(pagina) => setFiltros({ ...filtros, pagina })} />
       </Tarjeta>
       <FormularioEmpleado abierto={nuevo} alCambiar={setNuevo} />
+
+      <Dialogo
+        abierto={Boolean(seleccionado)}
+        alCambiar={(abierto) => !abierto && setSeleccionado(null)}
+        titulo={seleccionado?.nombreCompleto ?? 'Ficha de empleado'}
+        descripcion={seleccionado ? `${seleccionado.cargo === 'ENCARGADO' ? 'Encargado' : 'Barbero'} · ${seleccionado.sucursal?.nombre ?? ''}` : undefined}
+        pie={
+          seleccionado && (
+            <>
+              <Boton variante="contorno" onClick={() => setSeleccionado(null)}>
+                Cerrar
+              </Boton>
+              <Boton comoHijo>
+                <Link to={`/panel/empleados/${seleccionado.id}`} onClick={() => setSeleccionado(null)}>
+                  <ExternalLink /> Ver perfil completo
+                </Link>
+              </Boton>
+            </>
+          )
+        }
+      >
+        {seleccionado && (
+          <div className="flex flex-col gap-4 text-sm">
+            <div className="flex items-center gap-4">
+              <Avatar nombre={seleccionado.nombreCompleto} foto={seleccionado.fotoUrl} className="size-16 text-lg" />
+              <div className="flex flex-wrap gap-2">
+                <InsigniaEstado estado={seleccionado.estado} />
+                <Insignia>{HORARIOS[seleccionado.tipoHorario]}</Insignia>
+              </div>
+            </div>
+            <dl className="grid grid-cols-2 gap-3 rounded-xl bg-superficie-2/60 p-4">
+              <div>
+                <dt className="text-xs text-texto-suave">Carnet</dt>
+                <dd className="font-semibold">{seleccionado.ci}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-texto-suave">Teléfono</dt>
+                <dd className="font-semibold">{seleccionado.telefono}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-texto-suave">Usuario</dt>
+                <dd className="font-semibold">{seleccionado.usuario ? `@${seleccionado.usuario.nombreUsuario}` : '—'}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-texto-suave">Dirección</dt>
+                <dd className="font-semibold">{seleccionado.direccion ?? '—'}</dd>
+              </div>
+            </dl>
+          </div>
+        )}
+      </Dialogo>
     </>
   );
 }

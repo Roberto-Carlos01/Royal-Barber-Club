@@ -43,10 +43,10 @@ export default function PaginaMisCitas() {
           <Link
             key={cita.id}
             to={`/mi/citas/${cita.id}`}
-            className="flex items-center gap-4 rounded-xl border border-borde bg-superficie p-4 transition hover:border-texto/40"
+            className="flex items-center gap-4 rounded-2xl border border-borde bg-superficie p-4 shadow-sm transition hover:border-texto/40 hover:shadow-md"
           >
-            <div className="flex w-16 shrink-0 flex-col items-center bg-bloque py-2 text-bloque-texto">
-              <span className="text-xs font-bold text-primario">{dayjs(cita.inicio).format('MMM')}</span>
+            <div className="flex w-16 shrink-0 flex-col items-center rounded-xl bg-bloque py-2 text-bloque-texto">
+              <span className="text-xs font-bold uppercase text-realce">{dayjs(cita.inicio).format('MMM')}</span>
               <span className="font-cifra text-2xl">{dayjs(cita.inicio).format('D')}</span>
               <span className="text-xs">{dayjs(cita.inicio).format('HH:mm')}</span>
             </div>

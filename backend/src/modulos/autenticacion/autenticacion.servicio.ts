@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, HttpException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -8,6 +8,8 @@ import { createHash } from 'crypto';
 import { UsuariosServicio } from '../usuarios/usuarios.servicio';
 import { TokenUsuario } from '../usuarios/entidades/token-usuario.entidad';
 import { Cliente } from '../clientes/entidades/cliente.entidad';
+import { AuditoriaServicio } from '../auditoria/auditoria.servicio';
+import { CaptchaServicio } from './captcha.servicio';
 import { TipoToken } from '../../comun/enumeraciones/notificacion.enum';
 import { Rol } from '../../comun/enumeraciones/rol.enum';
 import { UsuarioSesion } from '../../comun/interfaces/usuario-sesion.interface';
@@ -21,6 +23,11 @@ export interface ResultadoSesion {
   usuario: UsuarioSesion;
 }
 
+export interface ContextoAcceso {
+  ip: string | null;
+  navegador: string | null;
+}
+
 const HORAS_VERIFICACION = 24;
 const HORAS_RECUPERACION = 1;
 
@@ -28,18 +35,24 @@ const HORAS_RECUPERACION = 1;
 export class AutenticacionServicio {
   private readonly diasRefresco: number;
   private readonly requiereVerificacion: boolean;
+  private readonly maxIntentos: number;
+  private readonly minutosBloqueo: number;
 
   constructor(
     private readonly usuarios: UsuariosServicio,
     private readonly jwt: JwtService,
     private readonly eventos: EventEmitter2,
     private readonly fuenteDatos: DataSource,
+    private readonly auditoria: AuditoriaServicio,
+    private readonly captcha: CaptchaServicio,
     @InjectRepository(TokenUsuario)
     private readonly tokens: Repository<TokenUsuario>,
     configuracion: ConfigService,
   ) {
     this.diasRefresco = Number(configuracion.get<string>('JWT_DIAS_REFRESCO', '7'));
     this.requiereVerificacion = configuracion.get<string>('REQUERIR_VERIFICACION_CORREO', 'true') === 'true';
+    this.maxIntentos = Number(configuracion.get<string>('MAX_INTENTOS_LOGIN', '3')) || 3;
+    this.minutosBloqueo = Number(configuracion.get<string>('MINUTOS_BLOQUEO_LOGIN', '5')) || 5;
   }
 
   get duracionRefrescoMs() {
@@ -47,6 +60,7 @@ export class AutenticacionServicio {
   }
 
   async registrar(dto: RegistroDto) {
+    this.captcha.validar(dto.captchaId, dto.captchaRespuesta);
     const usuario = await this.fuenteDatos.transaction(async (gestor) => {
       const nuevo = await this.usuarios.crear(
         {
@@ -86,19 +100,55 @@ export class AutenticacionServicio {
     return { mensaje: 'Correo verificado correctamente. Ya puedes iniciar sesión.' };
   }
 
-  async iniciarSesion(dto: IniciarSesionDto): Promise<ResultadoSesion> {
+  async iniciarSesion(dto: IniciarSesionDto, contexto?: ContextoAcceso): Promise<ResultadoSesion> {
+    this.captcha.validar(dto.captchaId, dto.captchaRespuesta);
     const usuario = await this.usuarios.buscarConContrasena(dto.identificador);
+    if (usuario?.bloqueadoHasta && usuario.bloqueadoHasta > new Date()) {
+      const segundosRestantes = Math.max(1, Math.ceil((usuario.bloqueadoHasta.getTime() - Date.now()) / 1000));
+      const minutos = Math.ceil(segundosRestantes / 60);
+      await this.registrarAccesoAuditoria('INGRESO_FALLIDO', usuario.id, usuario.nombreUsuario, '/api/v1/autenticacion/iniciar-sesion', 423, contexto);
+      throw new HttpException(
+        {
+          message: `Cuenta bloqueada temporalmente tras ${this.maxIntentos} intentos fallidos. Reintenta en ${minutos} min.`,
+          detalles: { bloqueadoHasta: usuario.bloqueadoHasta.toISOString(), segundosRestantes },
+        },
+        423,
+      );
+    }
     if (!usuario || !(await this.usuarios.compararContrasena(dto.contrasena, usuario.contrasenaHash))) {
+      if (usuario) {
+        const { intentosFallidos, bloqueadoHasta } = await this.usuarios.registrarIntentoFallido(usuario, this.maxIntentos, this.minutosBloqueo);
+        const codigo = bloqueadoHasta ? 423 : 401;
+        await this.registrarAccesoAuditoria('INGRESO_FALLIDO', usuario.id, usuario.nombreUsuario, '/api/v1/autenticacion/iniciar-sesion', codigo, contexto);
+        if (bloqueadoHasta) {
+          throw new HttpException(
+            {
+              message: `Has superado los ${this.maxIntentos} intentos fallidos. Acceso bloqueado por ${this.minutosBloqueo} minutos.`,
+              detalles: { bloqueadoHasta: bloqueadoHasta.toISOString(), segundosRestantes: this.minutosBloqueo * 60 },
+            },
+            423,
+          );
+        }
+        const restantes = Math.max(1, this.maxIntentos - intentosFallidos);
+        throw new UnauthorizedException({
+          message: `Credenciales incorrectas. Te ${restantes === 1 ? 'queda' : 'quedan'} ${restantes} ${restantes === 1 ? 'intento' : 'intentos'} antes del bloqueo temporal.`,
+          detalles: { intentosRestantes: restantes },
+        });
+      }
+      await this.registrarAccesoAuditoria('INGRESO_FALLIDO', null, dto.identificador.slice(0, 150), '/api/v1/autenticacion/iniciar-sesion', 401, contexto);
       throw new UnauthorizedException('Credenciales incorrectas');
     }
     if (!usuario.activo) {
+      await this.registrarAccesoAuditoria('INGRESO_FALLIDO', usuario.id, usuario.nombreUsuario, '/api/v1/autenticacion/iniciar-sesion', 403, contexto);
       throw new ForbiddenException('La cuenta está deshabilitada');
     }
     if (this.requiereVerificacion && usuario.rol === Rol.CLIENTE && !usuario.correoVerificado) {
       throw new ForbiddenException('Debe verificar su correo antes de iniciar sesión');
     }
     await this.usuarios.registrarAcceso(usuario.id);
-    return this.emitirSesion(usuario.id);
+    const sesion = await this.emitirSesion(usuario.id);
+    await this.registrarAccesoAuditoria('INGRESO', usuario.id, usuario.nombreUsuario, '/api/v1/autenticacion/iniciar-sesion', 200, contexto);
+    return sesion;
   }
 
   async refrescar(tokenRefresco: string | undefined): Promise<ResultadoSesion> {
@@ -120,10 +170,45 @@ export class AutenticacionServicio {
     return this.emitirSesion(usuario.id);
   }
 
-  async cerrarSesion(tokenRefresco: string | undefined) {
+  async cerrarSesion(tokenRefresco: string | undefined, contexto?: ContextoAcceso) {
     if (tokenRefresco) {
-      await this.tokens.update({ hash: this.hash(tokenRefresco), tipo: TipoToken.REFRESCO }, { usadoEn: new Date() });
+      const hashToken = this.hash(tokenRefresco);
+      const registro = await this.tokens.findOne({ where: { hash: hashToken, tipo: TipoToken.REFRESCO } });
+      await this.tokens.update({ hash: hashToken, tipo: TipoToken.REFRESCO }, { usadoEn: new Date() });
+      const usuario = registro ? await this.usuarios.buscarPorId(registro.usuarioId).catch(() => null) : null;
+      await this.registrarAccesoAuditoria(
+        'SALIDA',
+        usuario?.id ?? null,
+        usuario?.nombreUsuario ?? null,
+        '/api/v1/autenticacion/cerrar-sesion',
+        204,
+        contexto,
+      );
+      return;
     }
+    await this.registrarAccesoAuditoria('SALIDA', null, null, '/api/v1/autenticacion/cerrar-sesion', 204, contexto);
+  }
+
+  private registrarAccesoAuditoria(
+    tipoEvento: 'INGRESO' | 'SALIDA' | 'INGRESO_FALLIDO',
+    usuarioId: string | null,
+    usuarioNombre: string | null,
+    ruta: string,
+    codigoEstado: number,
+    contexto?: ContextoAcceso,
+  ) {
+    return this.auditoria.registrar({
+      usuarioId,
+      usuarioNombre,
+      tipoEvento,
+      accion: 'POST',
+      entidad: 'Autenticacion',
+      ruta,
+      datos: { evento: tipoEvento },
+      ip: contexto?.ip ?? null,
+      navegador: contexto?.navegador ?? null,
+      codigoEstado,
+    });
   }
 
   async solicitarRecuperacion(correo: string) {

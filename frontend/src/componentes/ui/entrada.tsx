@@ -2,7 +2,7 @@ import { forwardRef, type InputHTMLAttributes, type SelectHTMLAttributes, type T
 import { cn } from '@/lib/utilidades';
 
 const baseCampo =
-  'w-full rounded-md border border-borde bg-superficie px-3 text-sm text-texto placeholder:text-texto-suave/70 transition duration-150 hover:border-texto/30 focus:outline-none focus:ring-3 focus:ring-realce/30 focus:border-realce disabled:opacity-60';
+  'w-full rounded-xl border border-borde bg-superficie px-3.5 text-sm text-texto placeholder:text-texto-suave/70 transition duration-150 hover:border-texto/30 focus:outline-none focus:ring-3 focus:ring-realce/25 focus:border-realce disabled:opacity-60';
 
 export const Entrada = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(({ className, ...props }, ref) => (
   <input ref={ref} className={cn(baseCampo, 'h-10', className)} {...props} />
@@ -28,5 +28,5 @@ export function Etiqueta({ className, ...props }: React.LabelHTMLAttributes<HTML
 }
 
 export function Casilla({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input type="checkbox" className={cn('size-4 rounded border-borde accent-[var(--pino)]', className)} {...props} />;
+  return <input type="checkbox" className={cn('size-4 rounded border-borde accent-[var(--acento)]', className)} {...props} />;
 }

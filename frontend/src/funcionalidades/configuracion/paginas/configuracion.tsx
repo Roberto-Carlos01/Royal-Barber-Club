@@ -20,7 +20,7 @@ const GRUPOS: { titulo: string; descripcion: string; claves: string[] }[] = [
   { titulo: 'Cuenta para pagos QR', descripcion: 'Datos incluidos en el código QR', claves: ['cuentaQrBanco', 'cuentaQrNumero', 'cuentaQrTitular'] },
 ];
 
-type UsuarioListado = UsuarioSesion & { activo: boolean; ultimoAcceso: string | null };
+type UsuarioListado = UsuarioSesion & { activo: boolean; ultimoAcceso: string | null; intentosFallidos?: number; bloqueadoHasta?: string | null };
 
 function PestanaUsuarios() {
   const [filtros, setFiltros] = useState({ pagina: 1, buscar: '', rol: '' });
@@ -64,11 +64,28 @@ function PestanaUsuarios() {
                 <Insignia tono="primario">{usuario.rol}</Insignia>
               </Td>
               <Td className="text-xs">{fechaHora(usuario.ultimoAcceso)}</Td>
-              <Td>{usuario.activo ? <Insignia tono="exito">Activo</Insignia> : <Insignia tono="peligro">Bloqueado</Insignia>}</Td>
+              <Td>
+                {!usuario.activo ? (
+                  <Insignia tono="peligro">Deshabilitado</Insignia>
+                ) : usuario.bloqueadoHasta && new Date(usuario.bloqueadoHasta) > new Date() ? (
+                  <Insignia tono="aviso">Bloqueo temporal ({usuario.intentosFallidos ?? 3}/3)</Insignia>
+                ) : (
+                  <Insignia tono="exito">Activo</Insignia>
+                )}
+              </Td>
               <Td>
                 {usuario.rol !== 'ADMINISTRADOR' && (
-                  <Boton tamano="sm" variante="contorno" onClick={() => cambiarEstado.mutate({ id: usuario.id, activo: !usuario.activo })}>
-                    {usuario.activo ? 'Bloquear' : 'Activar'}
+                  <Boton
+                    tamano="sm"
+                    variante="contorno"
+                    onClick={() =>
+                      cambiarEstado.mutate({
+                        id: usuario.id,
+                        activo: !usuario.activo || Boolean(usuario.bloqueadoHasta && new Date(usuario.bloqueadoHasta) > new Date()),
+                      })
+                    }
+                  >
+                    {!usuario.activo ? 'Activar' : usuario.bloqueadoHasta && new Date(usuario.bloqueadoHasta) > new Date() ? 'Desbloquear' : 'Bloquear'}
                   </Boton>
                 )}
               </Td>

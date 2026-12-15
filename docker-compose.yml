@@ -11,6 +11,11 @@ services:
       - "5432:5432"
     volumes:
       - datos_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U barberia -d royal_barber"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   mailpit:
     image: axllent/mailpit:latest
@@ -19,5 +24,55 @@ services:
       - "1025:1025"
       - "8025:8025"
 
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: barberia_backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    environment:
+      PUERTO: 3000
+      ENTORNO: desarrollo
+      URL_FRONTEND: http://localhost:5173
+      BD_HOST: postgres
+      BD_PUERTO: 5432
+      BD_USUARIO: barberia
+      BD_CONTRASENA: barberia
+      BD_NOMBRE: royal_barber
+      JWT_SECRETO_ACCESO: cambiar_secreto_acceso_largo
+      JWT_SECRETO_REFRESCO: cambiar_secreto_refresco_largo
+      JWT_EXPIRACION_ACCESO: 15m
+      JWT_DIAS_REFRESCO: 7
+      REQUERIR_VERIFICACION_CORREO: "true"
+      MAX_INTENTOS_LOGIN: 3
+      MINUTOS_BLOQUEO_LOGIN: 5
+      SMTP_HOST: mailpit
+      SMTP_PUERTO: 1025
+      SMTP_SEGURO: "false"
+      SMTP_REMITENTE: "Royal Barber Club <no-responder@royalbarber.bo>"
+      DIRECTORIO_ARCHIVOS: uploads
+      ADMIN_CORREO: admin@royalbarber.bo
+      ADMIN_CONTRASENA: Admin12345
+    command: sh -c "npm run migracion:ejecutar && npm run semilla && node dist/main.js"
+    ports:
+      - "3000:3000"
+    volumes:
+      - uploads_backend:/app/uploads
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: barberia_frontend
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
 volumes:
   datos_postgres:
+  uploads_backend:

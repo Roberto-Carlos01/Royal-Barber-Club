@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Between, FindOptionsWhere, Repository } from 'typeorm';
+import { Between, FindOptionsWhere, In, Repository } from 'typeorm';
 import { Auditoria } from './entidades/auditoria.entidad';
 import { FiltroAuditoriaDto } from './dto/filtro-auditoria.dto';
 import { paginar } from '../../comun/dto/respuesta-paginada';
@@ -31,6 +31,11 @@ export class AuditoriaServicio {
     }
     if (filtro.usuarioId) {
       condicion.usuarioId = filtro.usuarioId;
+    }
+    if (filtro.tipoEvento === 'ACCESOS') {
+      condicion.tipoEvento = In(['INGRESO', 'SALIDA', 'INGRESO_FALLIDO']);
+    } else if (filtro.tipoEvento) {
+      condicion.tipoEvento = filtro.tipoEvento;
     }
     if (filtro.desde && filtro.hasta) {
       condicion.fecha = Between(inicioDelDia(filtro.desde), finDelDia(filtro.hasta));

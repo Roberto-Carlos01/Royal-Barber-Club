@@ -1,14 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Download } from 'lucide-react';
+import { Download, Eye, FileText } from 'lucide-react';
+import { toast } from 'sonner';
 import { useConsulta, useSucursalActiva } from '@/api/consultas';
-import { http, limpiarParametros } from '@/api/cliente-http';
+import { http, limpiarParametros, mensajeError } from '@/api/cliente-http';
 import { EncabezadoPagina } from '@/componentes/comunes/encabezado-pagina';
 import { Cargando, EstadoVacio } from '@/componentes/comunes/estados';
 import { Tarjeta, ContenidoTarjeta, EncabezadoTarjeta, TituloTarjeta } from '@/componentes/ui/tarjeta';
 import { Tabla, Td, Th, Fila } from '@/componentes/ui/tabla';
 import { Boton } from '@/componentes/ui/boton';
 import { Entrada, Selector } from '@/componentes/ui/entrada';
+import { Dialogo } from '@/componentes/ui/dialogo';
 import { cn, dayjs, DIAS_SEMANA, descargarArchivo, moneda } from '@/lib/utilidades';
 
 type Fila = Record<string, string | number | null>;
@@ -30,18 +32,35 @@ interface Ocupacion {
   porcentajeOcupacion: number;
 }
 
-function TarjetaGrafico({ titulo, reporte, filtro, children }: { titulo: string; reporte: string; filtro: Record<string, unknown>; children: React.ReactNode }) {
+function TarjetaGrafico({
+  titulo,
+  reporte,
+  filtro,
+  alPrevisualizarPdf,
+  children,
+}: {
+  titulo: string;
+  reporte: string;
+  filtro: Record<string, unknown>;
+  alPrevisualizarPdf: (reporte: string, titulo: string) => void;
+  children: React.ReactNode;
+}) {
   const exportar = async () => {
     const { data } = await http.get<string>(`/reportes/${reporte}`, { params: limpiarParametros({ ...filtro, formato: 'csv' }), responseType: 'text' });
-    descargarArchivo('﻿' + data, `${reporte}-${filtro.desde}-${filtro.hasta}.csv`, 'text/csv;charset=utf-8');
+    descargarArchivo('\ufeff' + data, `${reporte}-${filtro.desde}-${filtro.hasta}.csv`, 'text/csv;charset=utf-8');
   };
   return (
     <Tarjeta>
-      <EncabezadoTarjeta className="flex-row items-center justify-between">
+      <EncabezadoTarjeta className="flex-row items-center justify-between gap-2">
         <TituloTarjeta>{titulo}</TituloTarjeta>
-        <Boton variante="fantasma" tamano="sm" onClick={exportar}>
-          <Download /> CSV
-        </Boton>
+        <div className="flex items-center gap-1">
+          <Boton variante="fantasma" tamano="sm" onClick={() => alPrevisualizarPdf(reporte, titulo)}>
+            <FileText /> PDF
+          </Boton>
+          <Boton variante="fantasma" tamano="sm" onClick={exportar}>
+            <Download /> CSV
+          </Boton>
+        </div>
       </EncabezadoTarjeta>
       <ContenidoTarjeta>{children}</ContenidoTarjeta>
     </Tarjeta>
@@ -95,6 +114,17 @@ export default function PaginaReportes() {
     hasta: dayjs().format('YYYY-MM-DD'),
     agrupacion: 'SEMANA',
   });
+  const [pdfPreview, setPdfPreview] = useState<{ url: string; nombre: string; titulo: string } | null>(null);
+  const [cargandoPdf, setCargandoPdf] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (pdfPreview?.url) {
+        URL.revokeObjectURL(pdfPreview.url);
+      }
+    };
+  }, [pdfPreview]);
+
   const parametros = { ...filtro, sucursalId };
   const ingresos = useConsulta<Ingresos>(['reportes', 'ingresos'], '/reportes/ingresos', parametros);
   const productividad = useConsulta<Fila[]>(['reportes', 'productividad'], '/reportes/productividad-barberos', parametros);
@@ -102,6 +132,23 @@ export default function PaginaReportes() {
   const ocupacion = useConsulta<Ocupacion>(['reportes', 'ocupacion'], '/reportes/ocupacion', parametros);
   const clientes = useConsulta<Fila[]>(['reportes', 'clientes'], '/reportes/clientes-nuevos-recurrentes', parametros);
   const inventario = useConsulta<Fila[]>(['reportes', 'inventario'], '/reportes/movimiento-inventario', parametros);
+
+  const abrirPdf = async (reporte: string, titulo: string) => {
+    setCargandoPdf(true);
+    try {
+      const ruta = reporte === 'ejecutivo' ? '/reportes/ejecutivo' : `/reportes/${reporte}`;
+      const { data } = await http.get<Blob>(ruta, {
+        params: limpiarParametros({ ...parametros, formato: 'pdf' }),
+        responseType: 'blob',
+      });
+      const url = URL.createObjectURL(new Blob([data], { type: 'application/pdf' }));
+      setPdfPreview({ url, nombre: `${reporte}-${filtro.desde}-${filtro.hasta}.pdf`, titulo });
+    } catch (excepcion) {
+      toast.error(mensajeError(excepcion));
+    } finally {
+      setCargandoPdf(false);
+    }
+  };
 
   const rapido = (tipo: 'semana' | 'mes' | 'mesAnterior') => {
     const inicio = tipo === 'semana' ? dayjs().subtract(6, 'day') : tipo === 'mes' ? dayjs().startOf('month') : dayjs().subtract(1, 'month').startOf('month');
@@ -113,7 +160,7 @@ export default function PaginaReportes() {
     <>
       <EncabezadoPagina
         titulo="Reportes"
-        descripcion="Indicadores semanales y mensuales del negocio."
+        descripcion="Indicadores semanales, mensuales y exportación en PDF / CSV."
         acciones={
           <div className="flex flex-wrap gap-2">
             <Boton variante="contorno" tamano="sm" onClick={() => rapido('semana')}>
@@ -124,6 +171,9 @@ export default function PaginaReportes() {
             </Boton>
             <Boton variante="contorno" tamano="sm" onClick={() => rapido('mesAnterior')}>
               Mes anterior
+            </Boton>
+            <Boton tamano="sm" cargando={cargandoPdf} onClick={() => void abrirPdf('ejecutivo', 'Informe Ejecutivo Consolidado')}>
+              <Eye /> Reporte Ejecutivo PDF
             </Boton>
           </div>
         }
@@ -138,7 +188,7 @@ export default function PaginaReportes() {
         </Selector>
       </div>
       <div className="grid gap-6 xl:grid-cols-2">
-        <TarjetaGrafico titulo={`Ingresos · ${moneda(ingresos.data?.totalGeneral)}`} reporte="ingresos" filtro={parametros}>
+        <TarjetaGrafico titulo={`Ingresos · ${moneda(ingresos.data?.totalGeneral)}`} reporte="ingresos" filtro={parametros} alPrevisualizarPdf={abrirPdf}>
           {ingresos.isLoading ? (
             <Cargando />
           ) : ingresos.data?.periodos.length ? (
@@ -169,7 +219,7 @@ export default function PaginaReportes() {
           </div>
         </TarjetaGrafico>
 
-        <TarjetaGrafico titulo="Servicios más solicitados" reporte="servicios-populares" filtro={parametros}>
+        <TarjetaGrafico titulo="Servicios más solicitados" reporte="servicios-populares" filtro={parametros} alPrevisualizarPdf={abrirPdf}>
           {servicios.data?.length ? (
             <div className="h-80">
               <ResponsiveContainer>
@@ -187,7 +237,7 @@ export default function PaginaReportes() {
           )}
         </TarjetaGrafico>
 
-        <TarjetaGrafico titulo="Productividad por barbero" reporte="productividad-barberos" filtro={parametros}>
+        <TarjetaGrafico titulo="Productividad por barbero" reporte="productividad-barberos" filtro={parametros} alPrevisualizarPdf={abrirPdf}>
           <Tabla>
             <thead>
               <tr>
@@ -217,7 +267,7 @@ export default function PaginaReportes() {
           </Tabla>
         </TarjetaGrafico>
 
-        <TarjetaGrafico titulo={`Ocupación de agenda · ${ocupacion.data?.porcentajeOcupacion ?? 0}%`} reporte="ocupacion" filtro={parametros}>
+        <TarjetaGrafico titulo={`Ocupación de agenda · ${ocupacion.data?.porcentajeOcupacion ?? 0}%`} reporte="ocupacion" filtro={parametros} alPrevisualizarPdf={abrirPdf}>
           <div className="flex flex-col gap-5">
             <div className="h-2 overflow-hidden rounded-full bg-superficie-2">
               <div className="h-full bg-primario" style={{ width: `${Math.min(100, ocupacion.data?.porcentajeOcupacion ?? 0)}%` }} />
@@ -234,7 +284,7 @@ export default function PaginaReportes() {
           </div>
         </TarjetaGrafico>
 
-        <TarjetaGrafico titulo="Clientes nuevos vs. recurrentes" reporte="clientes-nuevos-recurrentes" filtro={parametros}>
+        <TarjetaGrafico titulo="Clientes nuevos vs. recurrentes" reporte="clientes-nuevos-recurrentes" filtro={parametros} alPrevisualizarPdf={abrirPdf}>
           {clientes.data?.length ? (
             <div className="grid items-center gap-4 sm:grid-cols-2">
               <div className="h-64">
@@ -277,7 +327,7 @@ export default function PaginaReportes() {
           )}
         </TarjetaGrafico>
 
-        <TarjetaGrafico titulo="Movimiento de inventario" reporte="movimiento-inventario" filtro={parametros}>
+        <TarjetaGrafico titulo="Movimiento de inventario" reporte="movimiento-inventario" filtro={parametros} alPrevisualizarPdf={abrirPdf}>
           <Tabla>
             <thead>
               <tr>
@@ -303,6 +353,30 @@ export default function PaginaReportes() {
           {inventario.data?.length === 0 && <EstadoVacio titulo="Sin movimientos" />}
         </TarjetaGrafico>
       </div>
+      <Dialogo
+        abierto={Boolean(pdfPreview)}
+        alCambiar={(abierto) => !abierto && setPdfPreview(null)}
+        titulo={pdfPreview?.titulo ?? 'Vista previa PDF'}
+        descripcion={`${filtro.desde} al ${filtro.hasta}`}
+        ancho="xl"
+        pie={
+          pdfPreview && (
+            <Boton comoHijo>
+              <a href={pdfPreview.url} download={pdfPreview.nombre}>
+                <Download /> Descargar PDF
+              </a>
+            </Boton>
+          )
+        }
+      >
+        {pdfPreview && (
+          <iframe
+            src={pdfPreview.url}
+            title={pdfPreview.titulo}
+            className="h-[70vh] w-full rounded-xl border border-borde bg-white"
+          />
+        )}
+      </Dialogo>
     </>
   );
 }

@@ -122,6 +122,8 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 | | `JWT_EXPIRACION_ACCESO` | Opcional | `15m` | Duración del token de acceso |
 | | `JWT_DIAS_REFRESCO` | Opcional | `7` | Días de vigencia del token de refresco |
 | | `REQUERIR_VERIFICACION_CORREO` | Opcional | `true` | Exige verificación de correo al iniciar sesión como `CLIENTE` |
+| | `MAX_INTENTOS_LOGIN` | Opcional | `3` | Intentos fallidos antes del bloqueo temporal de cuenta |
+| | `MINUTOS_BLOQUEO_LOGIN` | Opcional | `5` | Duración del bloqueo temporal tras superar los intentos |
 | **Correo (SMTP)** | `SMTP_HOST` | Opcional | `localhost` | Servidor SMTP (`localhost` usa Mailpit de Docker) |
 | | `SMTP_PUERTO` | Opcional | `1025` | Puerto SMTP (`1025` para Mailpit) |
 | | `SMTP_SEGURO` | Opcional | `false` | `true` para conexión TLS (puerto `465`) |
@@ -138,3 +140,12 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 
 - **WhatsApp Business**: definir `WHATSAPP_URL_API` y `WHATSAPP_TOKEN` en `backend/.env` para enviar confirmaciones y recordatorios.
 - **SMTP real**: reemplazar `SMTP_HOST`, `SMTP_PUERTO`, `SMTP_SEGURO`, `SMTP_USUARIO` y `SMTP_CONTRASENA` en `backend/.env`.
+
+## Contenedores (Docker y Kubernetes)
+
+- **Todo el sistema con Docker**:
+  ```bash
+  docker compose up --build -d
+  ```
+  Levanta PostgreSQL, Mailpit, Backend (ejecutando migraciones y semillas automáticamente) y Frontend Nginx en `http://localhost:5173`.
+- **Kubernetes**: los manifiestos y guía paso a paso están en [k8s/README.md](k8s/README.md).

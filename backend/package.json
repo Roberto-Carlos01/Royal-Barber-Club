@@ -14,7 +14,8 @@
     "migracion:generar": "npm run typeorm -- migration:generate src/base-datos/migraciones/Inicial",
     "migracion:ejecutar": "npm run typeorm -- migration:run",
     "migracion:revertir": "npm run typeorm -- migration:revert",
-    "semilla": "ts-node src/base-datos/semillas/ejecutar-semillas.ts"
+    "semilla": "ts-node src/base-datos/semillas/ejecutar-semillas.ts",
+    "semilla:reiniciar": "ts-node src/base-datos/semillas/ejecutar-semillas.ts --reiniciar"
   },
   "jest": {
     "moduleFileExtensions": [
@@ -44,6 +45,7 @@
     "@nestjs/throttler": "^6.7.1",
     "@nestjs/typeorm": "^11.0.3",
     "@nestjs/websockets": "^11.2.6",
+    "@types/pdfkit": "^0.17.7",
     "bcryptjs": "^3.0.3",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
@@ -54,6 +56,7 @@
     "nodemailer": "^10.0.10",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
+    "pdfkit": "^0.21.0",
     "pg": "^8.23.0",
     "qrcode": "^1.5.4",
     "reflect-metadata": "^0.2.2",

@@ -5,6 +5,8 @@ import { Link } from 'react-router-dom';
 import { MailCheck, UserPlus } from 'lucide-react';
 import { DisenoAutenticacion } from '../diseno-autenticacion';
 import { esquemaRegistro, type DatosRegistro } from '../esquemas';
+import { IndicadorFortaleza } from '../componentes/indicador-fortaleza';
+import { CampoCaptcha } from '../componentes/campo-captcha';
 import { Campo } from '@/componentes/comunes/campo';
 import { Casilla, Entrada } from '@/componentes/ui/entrada';
 import { Boton } from '@/componentes/ui/boton';
@@ -14,11 +16,14 @@ import { http } from '@/api/cliente-http';
 export default function PaginaRegistro() {
   const [error, setError] = useState<unknown>(null);
   const [registrado, setRegistrado] = useState<string | null>(null);
+  const [refrescoCaptcha, setRefrescoCaptcha] = useState(0);
   const formulario = useForm<DatosRegistro>({
     resolver: zodResolver(esquemaRegistro),
-    defaultValues: { aceptaTerminos: false, telefono: '' },
+    defaultValues: { aceptaTerminos: false, telefono: '', contrasena: '', captchaId: '', captchaRespuesta: '' },
   });
   const errores = formulario.formState.errors;
+  const contrasenaActual = formulario.watch('contrasena');
+  const captchaRespuesta = formulario.watch('captchaRespuesta');
 
   const enviarFormulario = formulario.handleSubmit(async ({ confirmacion: _confirmacion, telefono, ...datos }) => {
     setError(null);
@@ -27,14 +32,15 @@ export default function PaginaRegistro() {
       setRegistrado(datos.correo);
     } catch (excepcion) {
       setError(excepcion);
+      setRefrescoCaptcha((n) => n + 1);
     }
   });
 
   if (registrado) {
     return (
       <DisenoAutenticacion titulo="¡Revisa tu correo!" descripcion={`Enviamos un enlace de verificación a ${registrado}.`}>
-        <div className="flex flex-col items-center gap-4 rounded-xl border border-borde bg-superficie p-8 text-center">
-          <MailCheck className="size-12 text-primario" />
+        <div className="flex flex-col items-center gap-4 rounded-2xl border border-borde bg-superficie p-8 text-center">
+          <MailCheck className="size-12 text-acento" />
           <p className="text-sm text-texto-suave">Confirma tu correo para activar tu cuenta y reservar tu primera cita.</p>
           <Boton comoHijo>
             <Link to="/iniciar-sesion">Ir a iniciar sesión</Link>
@@ -64,12 +70,22 @@ export default function PaginaRegistro() {
         <Campo etiqueta="Correo electrónico" error={errores.correo?.message} className="sm:col-span-2">
           <Entrada type="email" autoComplete="email" {...formulario.register('correo')} />
         </Campo>
-        <Campo etiqueta="Contraseña" error={errores.contrasena?.message}>
+        <Campo etiqueta="Contraseña" error={errores.contrasena?.message} className="sm:col-span-2">
           <Entrada type="password" autoComplete="new-password" {...formulario.register('contrasena')} />
+          <IndicadorFortaleza contrasena={contrasenaActual} />
         </Campo>
-        <Campo etiqueta="Confirmar contraseña" error={errores.confirmacion?.message}>
+        <Campo etiqueta="Confirmar contraseña" error={errores.confirmacion?.message} className="sm:col-span-2">
           <Entrada type="password" autoComplete="new-password" {...formulario.register('confirmacion')} />
         </Campo>
+        <div className="sm:col-span-2">
+          <CampoCaptcha
+            valor={captchaRespuesta}
+            refresco={refrescoCaptcha}
+            error={errores.captchaRespuesta?.message ?? errores.captchaId?.message}
+            alCambiarId={(id) => formulario.setValue('captchaId', id)}
+            alCambiarValor={(valor) => formulario.setValue('captchaRespuesta', valor, { shouldValidate: false })}
+          />
+        </div>
         <label className="flex items-start gap-3 text-sm text-texto-suave sm:col-span-2">
           <Casilla className="mt-0.5" {...formulario.register('aceptaTerminos')} />
           <span>
@@ -83,7 +99,7 @@ export default function PaginaRegistro() {
         </Boton>
         <p className="text-center text-sm text-texto-suave sm:col-span-2">
           ¿Ya tienes cuenta?{' '}
-          <Link to="/iniciar-sesion" className="font-semibold text-primario hover:underline">
+          <Link to="/iniciar-sesion" className="font-semibold text-acento hover:underline">
             Inicia sesión
           </Link>
         </p>

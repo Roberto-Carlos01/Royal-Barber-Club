@@ -4,6 +4,7 @@ import request from 'supertest';
 import cookieParser from 'cookie-parser';
 import { AppModule } from '../src/app.module';
 import { ExcepcionesHttpFiltro } from '../src/comun/filtros/excepciones-http.filtro';
+import { CaptchaServicio } from '../src/modulos/autenticacion/captcha.servicio';
 
 describe('Flujo completo de reserva, atención y cobro', () => {
   let aplicacion: INestApplication;
@@ -11,7 +12,10 @@ describe('Flujo completo de reserva, atención y cobro', () => {
   const tokens: Record<string, string> = {};
 
   const iniciarSesion = async (identificador: string, contrasena: string) => {
-    const respuesta = await request(servidor).post('/api/v1/autenticacion/iniciar-sesion').send({ identificador, contrasena }).expect(200);
+    const respuesta = await request(servidor)
+      .post('/api/v1/autenticacion/iniciar-sesion')
+      .send({ identificador, contrasena, captchaId: 'e2e-captcha', captchaRespuesta: 'VALID' })
+      .expect(200);
     return respuesta.body.tokenAcceso as string;
   };
 
@@ -19,6 +23,7 @@ describe('Flujo completo de reserva, atención y cobro', () => {
 
   beforeAll(async () => {
     const modulo = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    jest.spyOn(modulo.get(CaptchaServicio), 'validar').mockImplementation(() => undefined);
     aplicacion = modulo.createNestApplication();
     aplicacion.setGlobalPrefix('api/v1');
     aplicacion.use(cookieParser());
@@ -29,14 +34,32 @@ describe('Flujo completo de reserva, atención y cobro', () => {
     tokens.cliente = await iniciarSesion('cliente.demo', 'Barberia2026');
     tokens.encargado = await iniciarSesion('encargado.villaadela', 'Barberia2026');
     tokens.barbero = await iniciarSesion('kevin.choque', 'Barberia2026');
-  });
+  }, 30000);
 
   afterAll(async () => {
     await aplicacion.close();
   });
 
   it('rechaza credenciales incorrectas', async () => {
-    await request(servidor).post('/api/v1/autenticacion/iniciar-sesion').send({ identificador: 'admin', contrasena: 'incorrecta1' }).expect(401);
+    await request(servidor)
+      .post('/api/v1/autenticacion/iniciar-sesion')
+      .send({ identificador: 'usuario.inexistente', contrasena: 'incorrecta1', captchaId: 'e2e-captcha', captchaRespuesta: 'VALID' })
+      .expect(401);
+  });
+
+  it('genera desafío CAPTCHA en SVG', async () => {
+    const respuesta = await request(servidor).get('/api/v1/autenticacion/captcha').expect(200);
+    expect(respuesta.body.captchaId).toBeTruthy();
+    expect(respuesta.body.imagenSvg).toContain('<svg');
+  });
+
+  it('exporta el reporte ejecutivo en formato PDF', async () => {
+    const respuesta = await request(servidor)
+      .get('/api/v1/reportes/ejecutivo?desde=2026-01-01&hasta=2026-12-31')
+      .set('Authorization', `Bearer ${tokens.encargado}`)
+      .expect(200);
+    expect(respuesta.headers['content-type']).toContain('application/pdf');
+    expect(Buffer.from(respuesta.body).subarray(0, 5).toString()).toBe('%PDF-');
   });
 
   it('impide que un barbero gestione empleados', async () => {

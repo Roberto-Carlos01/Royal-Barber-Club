@@ -1,0 +1,20 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: barberia-semillas
+  namespace: royal-barber
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: semillas
+          image: royal-barber-backend:1.0.0
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "npm run migracion:ejecutar && npm run semilla"]
+          envFrom:
+            - configMapRef:
+                name: barberia-config
+            - secretRef:
+                name: barberia-secretos

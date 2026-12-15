@@ -2,6 +2,7 @@ import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn } from 
 
 @Entity('auditoria')
 @Index(['entidad', 'fecha'])
+@Index(['tipoEvento', 'fecha'])
 export class Auditoria {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -11,6 +12,9 @@ export class Auditoria {
 
   @Column({ type: 'varchar', length: 150, nullable: true })
   usuarioNombre: string | null;
+
+  @Column({ type: 'varchar', length: 30, default: 'ACCION' })
+  tipoEvento: string;
 
   @Column({ type: 'varchar', length: 10 })
   accion: string;
@@ -26,6 +30,9 @@ export class Auditoria {
 
   @Column({ type: 'varchar', length: 60, nullable: true })
   ip: string | null;
+
+  @Column({ type: 'varchar', length: 200, nullable: true })
+  navegador: string | null;
 
   @Column({ type: 'int' })
   codigoEstado: number;

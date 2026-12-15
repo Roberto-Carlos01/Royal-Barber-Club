@@ -20,10 +20,10 @@ export class FiltroReporteDto {
   @IsIn(['DIA', 'SEMANA', 'MES'])
   agrupacion: 'DIA' | 'SEMANA' | 'MES' = 'SEMANA';
 
-  @ApiPropertyOptional({ enum: ['json', 'csv'], default: 'json' })
+  @ApiPropertyOptional({ enum: ['json', 'csv', 'pdf'], default: 'json' })
   @IsOptional()
-  @IsIn(['json', 'csv'])
-  formato: 'json' | 'csv' = 'json';
+  @IsIn(['json', 'csv', 'pdf'])
+  formato: 'json' | 'csv' | 'pdf' = 'json';
 }
 
 export class FiltroPanelDto {

@@ -57,11 +57,16 @@ export function FotoEnMarco({
     <div className={cn('relative', className)}>
       <div
         className={cn(
-          'absolute bottom-0 top-[22%] bg-bloque',
-          lado === 'izquierda' ? '-left-4 right-[18%] sm:-left-10' : '-right-4 left-[18%] sm:-right-10',
+          'absolute -bottom-3 top-[16%] rounded-3xl bg-gradient-to-br from-bloque to-realce/80 opacity-90',
+          lado === 'izquierda' ? '-left-4 right-[14%] sm:-left-8' : '-right-4 left-[14%] sm:-right-8',
         )}
       />
-      <img src={src} alt={alt} loading="lazy" className={cn('foto-bn relative block size-full object-cover', claseFoto)} />
+      <img
+        src={src}
+        alt={alt}
+        loading="lazy"
+        className={cn('foto-editorial relative block size-full rounded-3xl object-cover shadow-xl ring-1 ring-black/10', claseFoto)}
+      />
       {children}
     </div>
   );

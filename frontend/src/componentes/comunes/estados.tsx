@@ -14,7 +14,7 @@ export function Cargando({ texto = 'Cargando…', className }: { texto?: string;
 
 export function EstadoVacio({ titulo, descripcion, accion }: { titulo: string; descripcion?: string; accion?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 rounded-md border border-dashed border-borde px-6 py-12 text-center">
+    <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-borde px-6 py-12 text-center">
       <Inbox className="size-8 text-texto-suave" strokeWidth={1.25} />
       <p className="font-semibold">{titulo}</p>
       {descripcion && <p className="max-w-sm text-sm text-texto-suave">{descripcion}</p>}
@@ -25,7 +25,7 @@ export function EstadoVacio({ titulo, descripcion, accion }: { titulo: string; d
 
 export function MensajeError({ error }: { error: unknown }) {
   return (
-    <div className="flex items-center gap-2 rounded-md border border-peligro/40 bg-peligro/10 px-4 py-3 text-sm text-peligro">
+    <div className="flex items-center gap-2 rounded-xl border border-peligro/40 bg-peligro/10 px-4 py-3 text-sm text-peligro">
       <AlertTriangle className="size-4 shrink-0" />
       {mensajeError(error)}
     </div>
@@ -33,5 +33,5 @@ export function MensajeError({ error }: { error: unknown }) {
 }
 
 export function Esqueleto({ className }: { className?: string }) {
-  return <div className={cn('animate-pulse rounded-md bg-superficie-2', className)} />;
+  return <div className={cn('animate-pulse rounded-xl bg-superficie-2', className)} />;
 }

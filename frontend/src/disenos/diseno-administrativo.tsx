@@ -9,8 +9,15 @@ import { useSesion } from '@/almacen/sesion.almacen';
 import { usePreferencias } from '@/almacen/preferencias.almacen';
 import { useSucursales } from '@/api/consultas';
 import { useConexion } from '@/offline/use-conexion';
+import { Insignia } from '@/componentes/ui/insignia';
 import { cn } from '@/lib/utilidades';
 import { NAVEGACION_PANEL } from './navegacion-panel';
+
+const ETIQUETAS_ROL: Record<string, string> = {
+  ADMINISTRADOR: 'Administrador',
+  ENCARGADO: 'Encargado',
+  BARBERO: 'Barbero',
+};
 
 function SelectorSucursalGlobal() {
   const usuario = useSesion((estado) => estado.usuario);
@@ -84,10 +91,10 @@ export function DisenoAdministrativo() {
                 end={enlace.a === '/panel'}
                 className={({ isActive }) =>
                   cn(
-                    'relative flex items-center gap-3 rounded-sm px-3 py-2 text-sm transition duration-150',
+                    'relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition duration-150',
                     isActive
-                      ? 'bg-white/[0.07] text-bloque-texto before:absolute before:inset-y-1.5 before:left-0 before:w-[2px] before:bg-realce'
-                      : 'text-bloque-texto/65 hover:bg-white/[0.04] hover:text-bloque-texto',
+                      ? 'bg-realce/18 font-semibold text-realce'
+                      : 'text-bloque-texto/70 hover:bg-white/[0.06] hover:text-bloque-texto',
                   )
                 }
               >
@@ -114,7 +121,7 @@ export function DisenoAdministrativo() {
       </aside>
       {menuAbierto && (
         <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 bg-pino-noche/60" onClick={() => alternarMenu(false)} />
+          <div className="absolute inset-0 bg-black/55 backdrop-blur-sm" onClick={() => alternarMenu(false)} />
           <aside className="animar-aparicion absolute left-0 top-0 flex h-full w-72 flex-col bg-bloque text-bloque-texto shadow-2xl">
             <div className="flex h-20 items-center border-b border-white/10 px-5">
               <Logo destino="/panel" className="text-bloque-texto" />
@@ -126,9 +133,14 @@ export function DisenoAdministrativo() {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-20 items-center justify-between gap-3 border-b border-texto/10 bg-fondo/90 px-4 backdrop-blur-md sm:px-8">
           <div className="flex items-center gap-3">
-            <button className="rounded-md p-2 lg:hidden" onClick={() => alternarMenu(true)} aria-label="Abrir menú">
+            <button className="rounded-xl p-2 hover:bg-superficie-2 lg:hidden" onClick={() => alternarMenu(true)} aria-label="Abrir menú">
               <IconoMenu className="size-5" />
             </button>
+            {usuario?.rol && (
+              <Insignia tono="primario" className="hidden sm:inline-flex">
+                {ETIQUETAS_ROL[usuario.rol] ?? usuario.rol}
+              </Insignia>
+            )}
             <SelectorSucursalGlobal />
             <IndicadorConexion />
           </div>

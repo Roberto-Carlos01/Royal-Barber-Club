@@ -1,13 +1,17 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useCombosPublicos, useServiciosPublicos } from '../api';
 import { TarjetaServicioFoto } from '../componentes/tarjeta-servicio';
+import { DialogoDetalleServicio } from '../componentes/dialogo-detalle-servicio';
 import { Cargando } from '@/componentes/comunes/estados';
 import { Destello, EncabezadoSeccion } from '@/componentes/comunes/ornamentos';
 import { Boton } from '@/componentes/ui/boton';
+import type { Combo, Servicio } from '@/tipos/contratos';
 
 export default function PaginaCatalogo() {
   const { data: servicios, isLoading } = useServiciosPublicos();
   const { data: combos } = useCombosPublicos();
+  const [detalle, setDetalle] = useState<{ servicio?: Servicio; combo?: Combo } | null>(null);
   const categorias = [...new Set(servicios?.datos.map((servicio) => servicio.categoria ?? 'Otros'))];
 
   return (
@@ -30,23 +34,24 @@ export default function PaginaCatalogo() {
             {servicios?.datos
               .filter((servicio) => (servicio.categoria ?? 'Otros') === categoria)
               .map((servicio) => (
-                <TarjetaServicioFoto key={servicio.id} servicio={servicio} />
+                <TarjetaServicioFoto key={servicio.id} servicio={servicio} alVerDetalle={() => setDetalle({ servicio })} />
               ))}
           </div>
         </section>
       ))}
       {Boolean(combos?.datos.length) && (
-        <section className="relative mt-20 bg-bloque px-6 pb-8 pt-10 sm:px-10">
+        <section className="relative mt-20 rounded-3xl bg-bloque px-6 pb-8 pt-10 shadow-xl sm:px-10">
           <h2 className="mb-8 font-display text-3xl text-bloque-texto">
             Combos <span className="font-guion text-4xl normal-case text-realce">y promociones</span>
           </h2>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {combos?.datos.map((combo) => (
-              <TarjetaServicioFoto key={combo.id} combo={combo} />
+              <TarjetaServicioFoto key={combo.id} combo={combo} alVerDetalle={() => setDetalle({ combo })} />
             ))}
           </div>
         </section>
       )}
+      {detalle && <DialogoDetalleServicio servicio={detalle.servicio} combo={detalle.combo} alCerrar={() => setDetalle(null)} />}
     </div>
   );
 }

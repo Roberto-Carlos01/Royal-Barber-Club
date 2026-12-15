@@ -10,8 +10,12 @@ export function DisenoAutenticacion({ titulo, descripcion, children }: { titulo:
         <div className="absolute inset-y-0 left-0 w-[62%] bg-bloque" />
         <div className="relative flex h-full flex-col justify-between p-12">
           <Logo className="text-bloque-texto" />
-          <div className="relative ml-[18%] mr-12">
-            <img src={IMAGENES.cliente} alt="Cliente sonriendo durante su corte" className="foto-bn aspect-[4/5] w-full max-w-md object-cover" />
+          <div className="relative ml-[16%] mr-12">
+            <img
+              src={IMAGENES.cliente}
+              alt="Cliente sonriendo durante su corte"
+              className="foto-editorial aspect-[4/5] w-full max-w-md rounded-3xl object-cover shadow-2xl ring-1 ring-white/10"
+            />
           </div>
           <div className="max-w-[55%] text-bloque-texto">
             <p className="font-display text-3xl xl:text-4xl">El arte del buen corte</p>

@@ -1,5 +1,5 @@
-import { Link } from 'react-router-dom';
-import { Coins, LogIn, LogOut, Scissors } from 'lucide-react';
+import { useState } from 'react';
+import { Coins, LogIn, LogOut, Scissors, Wallet } from 'lucide-react';
 import { useConsulta, useListado, useMutacion, enviar } from '@/api/consultas';
 import type { Asistencia, Atencion, Comision, EventoCalendario, Paginado } from '@/tipos/contratos';
 import { useSesion } from '@/almacen/sesion.almacen';
@@ -8,6 +8,9 @@ import { Boton } from '@/componentes/ui/boton';
 import { InsigniaEstado } from '@/componentes/ui/insignia';
 import { TarjetaMetrica } from '@/componentes/comunes/tarjeta-metrica';
 import { EstadoVacio } from '@/componentes/comunes/estados';
+import { DialogoEvento } from '@/funcionalidades/agenda/componentes/dialogo-evento';
+import { DialogoCobro } from '@/funcionalidades/atenciones/componentes/dialogo-cobro';
+import { DialogoNuevaAtencion } from '@/funcionalidades/atenciones/componentes/dialogo-nueva-atencion';
 import { dayjs, hora, hoyIso, moneda } from '@/lib/utilidades';
 
 export function MiDia() {
@@ -23,6 +26,10 @@ export function MiDia() {
   );
   const { data: enCurso } = useListado<Atencion>(['atenciones', 'en-curso'], '/atenciones/mias', { estado: 'EN_CURSO', limite: 10 });
 
+  const [eventoCita, setEventoCita] = useState<EventoCalendario | null>(null);
+  const [atencionCobrar, setAtencionCobrar] = useState<Atencion | null>(null);
+  const [nuevaAtencion, setNuevaAtencion] = useState(false);
+
   const ingreso = useMutacion(() => enviar.post('/asistencias/ingreso'), { exito: 'Ingreso registrado', invalidar: [['asistencia']] });
   const salida = useMutacion(() => enviar.post('/asistencias/salida'), { exito: 'Salida registrada', invalidar: [['asistencia']] });
   const citas = eventos?.filter((evento) => evento.tipo === 'CITA') ?? [];
@@ -31,7 +38,7 @@ export function MiDia() {
     <div className="flex flex-col gap-6">
       <div className="grid gap-4 md:grid-cols-3">
         <Tarjeta className="p-5">
-          <p className="text-xs font-bold text-texto-suave">Asistencia de hoy</p>
+          <p className="rotulo text-texto-suave">Asistencia de hoy</p>
           <p className="mt-2 font-cifra text-2xl">
             {asistencia ? `${hora(asistencia.horaIngreso)}${asistencia.horaSalida ? ` – ${hora(asistencia.horaSalida)}` : ''}` : 'Sin marcar'}
           </p>
@@ -53,6 +60,7 @@ export function MiDia() {
         <TarjetaMetrica titulo="Mis comisiones del mes" valor={moneda(comisiones?.totalComisiones)} icono={Coins} detalle={`Generado: ${moneda(comisiones?.totalGenerado)}`} />
         <TarjetaMetrica titulo="Citas de hoy" valor={citas.length} icono={Scissors} tono="exito" />
       </div>
+
       <div className="grid gap-6 lg:grid-cols-2">
         <Tarjeta>
           <EncabezadoTarjeta>
@@ -64,36 +72,44 @@ export function MiDia() {
             ) : (
               <ul className="divide-y divide-borde">
                 {citas.map((cita) => (
-                  <li key={cita.id} className="flex items-center justify-between gap-3 py-3">
-                    <div className="flex items-center gap-3">
-                      <span className="rounded-lg bg-primario/15 px-2 py-1 font-mono text-sm font-bold text-primario">{hora(cita.inicio)}</span>
-                      <p className="text-sm font-semibold">{cita.titulo}</p>
-                    </div>
-                    {cita.estado && <InsigniaEstado estado={cita.estado} />}
+                  <li key={cita.id}>
+                    <button
+                      type="button"
+                      onClick={() => setEventoCita(cita)}
+                      className="flex w-full items-center justify-between gap-3 py-3 text-left transition hover:bg-superficie-2/40"
+                    >
+                      <div className="flex items-center gap-3">
+                        <span className="rounded-xl bg-realce/15 px-2.5 py-1 font-mono text-sm font-bold text-acento">{hora(cita.inicio)}</span>
+                        <p className="text-sm font-semibold">{cita.titulo}</p>
+                      </div>
+                      {cita.estado && <InsigniaEstado estado={cita.estado} />}
+                    </button>
                   </li>
                 ))}
               </ul>
             )}
           </ContenidoTarjeta>
         </Tarjeta>
+
         <Tarjeta>
           <EncabezadoTarjeta className="flex-row items-center justify-between">
             <TituloTarjeta>Atenciones en curso</TituloTarjeta>
-            <Boton comoHijo tamano="sm">
-              <Link to="/panel/atenciones">
-                <Scissors /> Nueva
-              </Link>
+            <Boton tamano="sm" onClick={() => setNuevaAtencion(true)}>
+              <Scissors /> Nueva
             </Boton>
           </EncabezadoTarjeta>
           <ContenidoTarjeta>
             {enCurso?.datos.length ? (
               <ul className="divide-y divide-borde">
                 {enCurso.datos.map((atencion) => (
-                  <li key={atencion.id}>
-                    <Link to={`/panel/atenciones/${atencion.id}`} className="flex items-center justify-between py-3 hover:text-primario">
-                      <span className="text-sm font-semibold">{atencion.cliente?.nombreCompleto ?? atencion.nombreClienteLibre}</span>
-                      <span className="text-sm">{moneda(atencion.total)}</span>
-                    </Link>
+                  <li key={atencion.id} className="flex items-center justify-between gap-3 py-3">
+                    <div>
+                      <p className="text-sm font-semibold">{atencion.cliente?.nombreCompleto ?? atencion.nombreClienteLibre}</p>
+                      <p className="text-xs text-texto-suave">{moneda(atencion.total)}</p>
+                    </div>
+                    <Boton tamano="sm" variante="contorno" onClick={() => setAtencionCobrar(atencion)}>
+                      <Wallet /> Cobrar
+                    </Boton>
                   </li>
                 ))}
               </ul>
@@ -103,6 +119,10 @@ export function MiDia() {
           </ContenidoTarjeta>
         </Tarjeta>
       </div>
+
+      {eventoCita && <DialogoEvento evento={eventoCita} alCerrar={() => setEventoCita(null)} />}
+      {atencionCobrar && <DialogoCobro atencion={atencionCobrar} abierto={Boolean(atencionCobrar)} alCambiar={(a) => !a && setAtencionCobrar(null)} />}
+      <DialogoNuevaAtencion abierto={nuevaAtencion} alCambiar={setNuevaAtencion} sucursalId={usuario?.sucursalId ?? undefined} />
     </div>
   );
 }

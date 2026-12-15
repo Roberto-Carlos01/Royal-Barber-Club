@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { CloudOff, Scissors, Search, Trash2 } from 'lucide-react';
-import { useListado, useSucursalActiva } from '@/api/consultas';
+import { Link } from 'react-router-dom';
+import { CheckSquare, CloudOff, ExternalLink, Scissors, Search, Trash2, Wallet } from 'lucide-react';
+import { useConsulta, useListado, useMutacion, useSucursalActiva, enviar } from '@/api/consultas';
 import type { Atencion } from '@/tipos/contratos';
 import { EncabezadoPagina } from '@/componentes/comunes/encabezado-pagina';
 import { Cargando, EstadoVacio } from '@/componentes/comunes/estados';
@@ -10,10 +10,13 @@ import { Tabla, Td, Th, Fila } from '@/componentes/ui/tabla';
 import { Tarjeta, EncabezadoTarjeta, TituloTarjeta, ContenidoTarjeta } from '@/componentes/ui/tarjeta';
 import { Boton } from '@/componentes/ui/boton';
 import { Entrada, Selector } from '@/componentes/ui/entrada';
+import { Dialogo } from '@/componentes/ui/dialogo';
 import { InsigniaEstado } from '@/componentes/ui/insignia';
+import { Avatar } from '@/componentes/comunes/avatar';
 import { Estrellas } from '@/funcionalidades/portal/paginas/historial';
 import { fechaHora, moneda } from '@/lib/utilidades';
 import { DialogoNuevaAtencion } from '../componentes/dialogo-nueva-atencion';
+import { DialogoCobro } from '../componentes/dialogo-cobro';
 import { descartar, listarPendientes, suscribirPendientes } from '@/offline/cola-sincronizacion';
 import type { OperacionPendiente } from '@/offline/base-local';
 
@@ -32,7 +35,7 @@ function ColaSinConexion() {
       </EncabezadoTarjeta>
       <ContenidoTarjeta className="flex flex-col gap-2">
         {operaciones.map((operacion) => (
-          <div key={operacion.idLocal} className="flex items-center justify-between gap-3 rounded-lg bg-superficie-2 px-3 py-2 text-sm">
+          <div key={operacion.idLocal} className="flex items-center justify-between gap-3 rounded-xl bg-superficie-2 px-3 py-2 text-sm">
             <div>
               <p className="font-semibold">{operacion.descripcion}</p>
               <p className="text-xs text-texto-suave">
@@ -52,10 +55,114 @@ function ColaSinConexion() {
   );
 }
 
+function DialogoDetalleAtencion({ atencionId, alCerrar, alCobrar }: { atencionId: string; alCerrar: () => void; alCobrar: (atencion: Atencion) => void }) {
+  const { data: atencion, isLoading } = useConsulta<Atencion>(['atenciones', atencionId], `/atenciones/${atencionId}`);
+  const finalizar = useMutacion(() => enviar.patch(`/atenciones/${atencionId}/finalizar`), {
+    exito: 'Atención finalizada',
+    invalidar: [['atenciones'], ['agenda']],
+  });
+
+  const pagada = atencion?.estado === 'PAGADA';
+  const clienteNombre = atencion?.cliente?.nombreCompleto ?? atencion?.nombreClienteLibre ?? 'Cliente sin cuenta';
+
+  return (
+    <Dialogo
+      abierto
+      alCambiar={(abierto) => !abierto && alCerrar()}
+      titulo={atencion ? clienteNombre : 'Detalle de atención'}
+      descripcion={atencion ? `${fechaHora(atencion.inicio)} · ${atencion.sucursal.nombre}` : undefined}
+      ancho="md"
+      pie={
+        atencion && (
+          <>
+            <Boton comoHijo variante="contorno">
+              <Link to={`/panel/atenciones/${atencion.id}`} onClick={alCerrar}>
+                <ExternalLink /> Editar completo
+              </Link>
+            </Boton>
+            {!pagada && atencion.estado === 'EN_CURSO' && (
+              <Boton variante="secundario" cargando={finalizar.isPending} onClick={() => finalizar.mutate(undefined)}>
+                <CheckSquare /> Finalizar
+              </Boton>
+            )}
+            {!pagada && (
+              <Boton
+                onClick={() => {
+                  alCerrar();
+                  alCobrar(atencion);
+                }}
+              >
+                <Wallet /> Cobrar {moneda(atencion.saldoPendiente ?? atencion.total)}
+              </Boton>
+            )}
+          </>
+        )
+      }
+    >
+      {isLoading || !atencion ? (
+        <Cargando />
+      ) : (
+        <div className="flex flex-col gap-4 text-sm">
+          <div className="flex items-center justify-between rounded-xl bg-superficie-2/60 p-3">
+            <div className="flex items-center gap-3">
+              <Avatar nombre={atencion.barbero.nombreCompleto} foto={atencion.barbero.fotoUrl} />
+              <div>
+                <p className="text-xs text-texto-suave">Barbero</p>
+                <p className="font-semibold">{atencion.barbero.nombreCompleto}</p>
+              </div>
+            </div>
+            <InsigniaEstado estado={atencion.estado} />
+          </div>
+
+          <div className="divide-y divide-borde rounded-xl border border-borde px-4">
+            {atencion.detallesServicio.map((detalle) => (
+              <div key={detalle.id} className="flex justify-between py-2.5">
+                <span>{detalle.nombre}</span>
+                <span className="font-semibold">{moneda(detalle.precioUnitario)}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex flex-col gap-1 rounded-xl bg-superficie-2/50 p-4">
+            <div className="flex justify-between text-texto-suave">
+              <span>Subtotal</span>
+              <span>{moneda(atencion.subtotal)}</span>
+            </div>
+            {atencion.descuento > 0 && (
+              <div className="flex justify-between text-texto-suave">
+                <span>Descuentos</span>
+                <span>- {moneda(atencion.descuento)}</span>
+              </div>
+            )}
+            {Boolean(atencion.adelantoPagado) && (
+              <div className="flex justify-between text-texto-suave">
+                <span>Adelanto pagado</span>
+                <span>- {moneda(atencion.adelantoPagado)}</span>
+              </div>
+            )}
+            <div className="mt-1 flex justify-between border-t border-borde pt-2 font-cifra text-lg">
+              <span>Total</span>
+              <span>{moneda(atencion.total)}</span>
+            </div>
+          </div>
+
+          {atencion.valoracion && (
+            <div className="rounded-xl border border-borde p-3">
+              <Estrellas valor={atencion.valoracion.puntuacion} />
+              {atencion.valoracion.comentario && <p className="mt-1 text-xs italic text-texto-suave">“{atencion.valoracion.comentario}”</p>}
+            </div>
+          )}
+        </div>
+      )}
+    </Dialogo>
+  );
+}
+
 export default function PaginaAtenciones() {
-  const navegar = useNavigate();
   const sucursalId = useSucursalActiva();
   const [nueva, setNueva] = useState(false);
+  const [detalleId, setDetalleId] = useState<string | null>(null);
+  const [cobrando, setCobrando] = useState<Atencion | null>(null);
   const [filtros, setFiltros] = useState({ pagina: 1, buscar: '', estado: '', desde: '', hasta: '' });
   const { data, isLoading } = useListado<Atencion>(['atenciones', 'lista'], '/atenciones', { ...filtros, sucursalId, limite: 15 });
   const actualizar = (cambios: Partial<typeof filtros>) => setFiltros({ ...filtros, pagina: 1, ...cambios });
@@ -108,7 +215,7 @@ export default function PaginaAtenciones() {
             </thead>
             <tbody>
               {data?.datos.map((atencion) => (
-                <Fila key={atencion.id} className="cursor-pointer" onClick={() => navegar(`/panel/atenciones/${atencion.id}`)}>
+                <Fila key={atencion.id} className="cursor-pointer" onClick={() => setDetalleId(atencion.id)}>
                   <Td className="whitespace-nowrap">{fechaHora(atencion.inicio)}</Td>
                   <Td>
                     {atencion.cliente?.nombreCompleto ?? (
@@ -132,6 +239,8 @@ export default function PaginaAtenciones() {
         <Paginador meta={data?.meta} alCambiar={(pagina) => setFiltros({ ...filtros, pagina })} />
       </Tarjeta>
       <DialogoNuevaAtencion abierto={nueva} alCambiar={setNueva} sucursalId={sucursalId} />
+      {detalleId && <DialogoDetalleAtencion atencionId={detalleId} alCerrar={() => setDetalleId(null)} alCobrar={setCobrando} />}
+      {cobrando && <DialogoCobro atencion={cobrando} abierto={Boolean(cobrando)} alCambiar={(a) => !a && setCobrando(null)} />}
     </>
   );
 }

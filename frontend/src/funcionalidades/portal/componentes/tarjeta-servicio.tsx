@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Check, Clock } from 'lucide-react';
+import { Check, Clock, Eye } from 'lucide-react';
 import { cn, moneda } from '@/lib/utilidades';
 import type { Combo, Servicio } from '@/tipos/contratos';
 import { imagenDe } from '../imagenes';
@@ -30,13 +30,13 @@ export function TarjetaServicio({ servicio, combo, seleccionado, alSeleccionar }
       onClick={alSeleccionar}
       aria-pressed={alSeleccionar ? Boolean(seleccionado) : undefined}
       className={cn(
-        'group relative flex h-full flex-col rounded-md border p-5 text-left transition duration-150',
-        seleccionado ? 'border-bloque bg-bloque text-bloque-texto' : 'border-borde/80 bg-superficie',
+        'group relative flex h-full flex-col rounded-2xl border p-5 text-left transition duration-150',
+        seleccionado ? 'border-bloque bg-bloque text-bloque-texto shadow-md' : 'border-borde/80 bg-superficie hover:shadow-sm',
         alSeleccionar && !seleccionado && 'hover:border-texto/40',
       )}
     >
       {combo && (
-        <span className="absolute -top-2.5 right-4 bg-realce px-2 py-0.5 text-xs font-semibold text-realce-texto">
+        <span className="absolute -top-2.5 right-4 rounded-full bg-realce px-2.5 py-0.5 text-xs font-semibold text-realce-texto">
           -{combo.porcentajeDescuento}%
         </span>
       )}
@@ -67,23 +67,55 @@ export function TarjetaServicio({ servicio, combo, seleccionado, alSeleccionar }
   );
 }
 
-export function TarjetaServicioFoto({ servicio, combo, className }: { servicio?: Servicio; combo?: Combo; className?: string }) {
+export function TarjetaServicioFoto({
+  servicio,
+  combo,
+  className,
+  alVerDetalle,
+}: {
+  servicio?: Servicio;
+  combo?: Combo;
+  className?: string;
+  alVerDetalle?: () => void;
+}) {
   const { nombre, duracion, precio } = datosDe(servicio, combo);
   const destino = servicio ? `/reservar?servicio=${servicio.id}` : `/reservar?combo=${combo?.id}`;
+  const etiqueta = servicio?.categoria ?? (combo ? `-${combo.porcentajeDescuento}%` : null);
 
   return (
-    <article className={cn('group flex flex-col bg-superficie text-texto', className)}>
+    <article
+      className={cn(
+        'group flex flex-col overflow-hidden rounded-2xl border border-borde/70 bg-superficie text-texto shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg',
+        className,
+      )}
+    >
       <div className="relative aspect-[4/3] overflow-hidden">
         <img
           src={imagenDe(servicio ?? combo!)}
-          alt=""
+          alt={nombre}
           loading="lazy"
-          className="foto-bn size-full object-cover transition duration-500 ease-navaja group-hover:scale-[1.04]"
+          className="foto-editorial size-full object-cover transition duration-500 ease-navaja group-hover:scale-[1.05]"
         />
-        {combo && (
-          <span className="absolute left-0 top-4 bg-realce px-2.5 py-1 text-sm font-semibold text-realce-texto">
-            -{combo.porcentajeDescuento}%
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
+        {etiqueta && (
+          <span
+            className={cn(
+              'absolute left-3 top-3 rounded-full px-3 py-1 text-xs font-semibold backdrop-blur-md',
+              combo ? 'bg-realce text-realce-texto' : 'bg-black/55 text-white',
+            )}
+          >
+            {etiqueta}
           </span>
+        )}
+        {alVerDetalle && (
+          <button
+            type="button"
+            onClick={alVerDetalle}
+            aria-label={`Ver detalle de ${nombre}`}
+            className="absolute right-3 top-3 flex size-8 items-center justify-center rounded-full bg-black/50 text-white opacity-90 backdrop-blur-md transition hover:bg-black/75"
+          >
+            <Eye className="size-4" />
+          </button>
         )}
       </div>
       <div className="flex flex-1 flex-col p-5">
@@ -91,14 +123,14 @@ export function TarjetaServicioFoto({ servicio, combo, className }: { servicio?:
           {nombre}
         </h3>
         <p className="mt-1.5 flex items-center gap-1.5 text-sm text-texto-suave">
-          <Clock className="size-4" strokeWidth={1.75} /> {duracion} minutos
+          <Clock className="size-4 text-acento" strokeWidth={1.75} /> {duracion} minutos
         </p>
         <div className="mt-auto flex items-center justify-between gap-3 pt-5">
           <span className="font-cifra text-[1.35rem]">{moneda(precio)}</span>
           <Link
             to={destino}
             aria-label={`Reservar ${nombre}`}
-            className="flex h-10 items-center bg-realce px-4 text-[0.9375rem] font-semibold text-realce-texto transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="flex h-10 items-center rounded-xl bg-realce px-4 text-[0.9375rem] font-semibold text-realce-texto transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             Reservar
           </Link>

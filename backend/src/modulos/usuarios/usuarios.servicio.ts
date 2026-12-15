@@ -124,7 +124,19 @@ export class UsuariosServicio {
   }
 
   async registrarAcceso(usuarioId: string) {
-    await this.repositorio.update(usuarioId, { ultimoAcceso: new Date() });
+    await this.repositorio.update(usuarioId, {
+      ultimoAcceso: new Date(),
+      intentosFallidos: 0,
+      bloqueadoHasta: null,
+    });
+  }
+
+  async registrarIntentoFallido(usuario: Usuario, maxIntentos: number, minutosBloqueo: number) {
+    const bloqueoVencido = Boolean(usuario.bloqueadoHasta && usuario.bloqueadoHasta <= new Date());
+    const intentos = (bloqueoVencido ? 0 : usuario.intentosFallidos) + 1;
+    const bloqueadoHasta = intentos >= maxIntentos ? new Date(Date.now() + minutosBloqueo * 60_000) : null;
+    await this.repositorio.update(usuario.id, { intentosFallidos: intentos, bloqueadoHasta });
+    return { intentosFallidos: intentos, bloqueadoHasta };
   }
 
   async actualizarDatos(usuarioId: string, datos: Partial<Pick<Usuario, 'nombreCompleto' | 'correo' | 'activo' | 'rol'>>, gestor?: EntityManager) {
@@ -153,6 +165,10 @@ export class UsuariosServicio {
   async cambiarEstado(id: string, activo: boolean) {
     const usuario = await this.buscarPorId(id);
     usuario.activo = activo;
+    if (activo) {
+      usuario.intentosFallidos = 0;
+      usuario.bloqueadoHasta = null;
+    }
     return this.repositorio.save(usuario);
   }
 

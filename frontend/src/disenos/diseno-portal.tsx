@@ -63,7 +63,7 @@ export function DisenoPortal() {
             {muestraReserva && (
               <Link
                 to="/reservar"
-                className="hidden h-11 items-center bg-realce px-5 text-[0.9375rem] font-semibold text-realce-texto transition hover:brightness-95 sm:flex"
+                className="hidden h-10 items-center rounded-full bg-realce px-5 text-[0.9375rem] font-semibold text-realce-texto transition hover:brightness-95 sm:flex"
               >
                 Reservar cita
               </Link>
@@ -109,7 +109,7 @@ export function DisenoPortal() {
                 <Link
                   to="/reservar"
                   onClick={() => setMenuMovil(false)}
-                  className="mt-4 flex h-12 items-center justify-center bg-realce text-base font-semibold text-realce-texto"
+                  className="mt-4 flex h-12 items-center justify-center rounded-xl bg-realce text-base font-semibold text-realce-texto"
                 >
                   Reservar cita
                 </Link>

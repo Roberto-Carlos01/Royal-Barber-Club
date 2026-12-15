@@ -10,6 +10,8 @@ const contrasenaSegura = z
 export const esquemaInicioSesion = z.object({
   identificador: z.string().min(1, 'Ingrese su correo o usuario'),
   contrasena: z.string().min(1, 'Ingrese su contraseña'),
+  captchaId: z.string().min(1, 'Recargue el CAPTCHA'),
+  captchaRespuesta: z.string().min(1, 'Ingrese el código CAPTCHA'),
 });
 
 export const esquemaRegistro = z
@@ -21,6 +23,8 @@ export const esquemaRegistro = z
     contrasena: contrasenaSegura,
     confirmacion: z.string(),
     aceptaTerminos: z.boolean().refine((valor) => valor, 'Debe aceptar la política de datos'),
+    captchaId: z.string().min(1, 'Recargue el CAPTCHA'),
+    captchaRespuesta: z.string().min(1, 'Ingrese el código CAPTCHA'),
   })
   .refine((datos) => datos.contrasena === datos.confirmacion, { path: ['confirmacion'], message: 'Las contraseñas no coinciden' });
 

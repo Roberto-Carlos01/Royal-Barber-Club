@@ -21,6 +21,11 @@ export interface ErrorApi {
   codigoEstado: number;
   mensaje: string;
   errores?: { campo: string; mensaje: string }[];
+  detalles?: {
+    intentosRestantes?: number;
+    bloqueadoHasta?: string;
+    segundosRestantes?: number;
+  };
 }
 
 export interface Entidad {
@@ -476,11 +481,13 @@ export interface Panel {
 export interface RegistroAuditoria {
   id: string;
   usuarioNombre: string | null;
+  tipoEvento?: string;
   accion: string;
   entidad: string;
   ruta: string;
   codigoEstado: number;
   ip: string | null;
+  navegador?: string | null;
   fecha: string;
   datos: Record<string, unknown> | null;
 }

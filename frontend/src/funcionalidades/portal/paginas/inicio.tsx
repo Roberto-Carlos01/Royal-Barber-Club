@@ -9,7 +9,9 @@ import { useSucursales } from '@/api/consultas';
 import { DIAS_SEMANA, moneda } from '@/lib/utilidades';
 import { useBarberosPublicos, useCombosPublicos, useServiciosPublicos } from '../api';
 import { TarjetaServicioFoto } from '../componentes/tarjeta-servicio';
+import { DialogoDetalleServicio } from '../componentes/dialogo-detalle-servicio';
 import { IMAGENES, imagenDe } from '../imagenes';
+import type { Combo, Servicio } from '@/tipos/contratos';
 
 const PASOS = [
   { titulo: 'Elige día, hora y barbero', texto: 'Ves los horarios libres de cada sucursal en tiempo real, sin llamar ni hacer fila.' },
@@ -56,6 +58,7 @@ export default function PaginaInicio() {
   const { data: combos } = useCombosPublicos();
   const { data: sucursales } = useSucursales();
   const { data: barberos } = useBarberosPublicos();
+  const [detalle, setDetalle] = useState<{ servicio?: Servicio; combo?: Combo } | null>(null);
   const carrusel = useCarrusel(servicios);
   const precioMinimo = servicios?.datos.length ? Math.min(...servicios.datos.map((servicio) => servicio.precio)) : null;
   const anchoIndicador = Math.min(100, carrusel.estado.visible * 100);
@@ -119,7 +122,7 @@ export default function PaginaInicio() {
                   onClick={() => carrusel.desplazar(sentido)}
                   disabled={bloqueado}
                   aria-label={etiqueta}
-                  className="flex size-12 items-center justify-center border border-white/40 transition duration-150 hover:bg-white/10 active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent"
+                  className="flex size-11 items-center justify-center rounded-full border border-white/35 transition duration-150 hover:bg-white/10 active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent"
                 >
                   <Icono className="size-5" strokeWidth={1.5} />
                 </button>
@@ -134,10 +137,15 @@ export default function PaginaInicio() {
           >
             {servicios
               ? servicios.datos.map((servicio) => (
-                  <TarjetaServicioFoto key={servicio.id} servicio={servicio} className="w-[16.5rem] shrink-0 snap-start sm:w-[18rem]" />
+                  <TarjetaServicioFoto
+                    key={servicio.id}
+                    servicio={servicio}
+                    className="w-[16.5rem] shrink-0 snap-start sm:w-[18rem]"
+                    alVerDetalle={() => setDetalle({ servicio })}
+                  />
                 ))
               : Array.from({ length: 4 }, (_, indice) => (
-                  <div key={indice} className="w-[16.5rem] shrink-0 bg-superficie sm:w-[18rem]" aria-hidden>
+                  <div key={indice} className="w-[16.5rem] shrink-0 overflow-hidden rounded-2xl bg-superficie sm:w-[18rem]" aria-hidden>
                     <Esqueleto className="aspect-[4/3] rounded-none" />
                     <div className="flex flex-col gap-3 p-5">
                       <Esqueleto className="h-5 w-3/4" />
@@ -148,9 +156,9 @@ export default function PaginaInicio() {
                 ))}
           </div>
 
-          <div className="mt-8 h-[3px] bg-white/15" aria-hidden>
+          <div className="mt-8 h-[4px] overflow-hidden rounded-full bg-white/15" aria-hidden>
             <div
-              className="h-full bg-realce transition-[margin] duration-200"
+              className="h-full rounded-full bg-realce transition-[margin] duration-200"
               style={{ width: `${anchoIndicador}%`, marginLeft: `${carrusel.estado.avance * (100 - anchoIndicador)}%` }}
             />
           </div>
@@ -162,17 +170,19 @@ export default function PaginaInicio() {
           <EncabezadoSeccion titulo="Combos" descripcion="Servicios que se llevan mejor juntos, con precio preferente." />
           <div className="mt-10 grid gap-6 md:grid-cols-2">
             {combos?.datos.map((combo) => (
-              <article key={combo.id} className="grid overflow-hidden border border-texto/10 bg-superficie sm:grid-cols-[11rem_1fr]">
-                <img src={combo.servicios[0] ? imagenDe(combo.servicios[0]) : IMAGENES.degradado} alt="" loading="lazy" className="foto-bn h-44 w-full object-cover sm:h-full" />
+              <article key={combo.id} className="grid overflow-hidden rounded-2xl border border-texto/10 bg-superficie shadow-sm transition hover:shadow-md sm:grid-cols-[11.5rem_1fr]">
+                <img src={combo.servicios[0] ? imagenDe(combo.servicios[0]) : IMAGENES.degradado} alt={combo.nombre} loading="lazy" className="foto-editorial h-44 w-full object-cover sm:h-full" />
                 <div className="flex flex-col p-6 sm:p-7">
                   <div className="flex items-start justify-between gap-4">
-                    <h3 className="font-display text-[1.85rem] leading-tight">{combo.nombre}</h3>
-                    <span className="shrink-0 bg-realce px-2.5 py-1 text-sm font-semibold text-realce-texto">-{combo.porcentajeDescuento}%</span>
+                    <button type="button" onClick={() => setDetalle({ combo })} className="text-left font-display text-[1.85rem] leading-tight hover:text-acento">
+                      {combo.nombre}
+                    </button>
+                    <span className="shrink-0 rounded-full bg-realce px-3 py-1 text-sm font-semibold text-realce-texto">-{combo.porcentajeDescuento}%</span>
                   </div>
                   <ul className="mt-4 flex-1 space-y-2 text-base">
                     {combo.servicios.map((servicio) => (
                       <li key={servicio.id} className="flex items-center gap-2.5">
-                        <Check className="size-4 shrink-0 text-exito" strokeWidth={2} /> {servicio.nombre}
+                        <Check className="size-4 shrink-0 text-acento" strokeWidth={2} /> {servicio.nombre}
                       </li>
                     ))}
                   </ul>
@@ -185,7 +195,7 @@ export default function PaginaInicio() {
                     </div>
                     <Link
                       to={`/reservar?combo=${combo.id}`}
-                      className="flex h-11 items-center bg-realce px-5 text-[0.9375rem] font-semibold text-realce-texto transition hover:brightness-95"
+                      className="flex h-11 items-center rounded-xl bg-realce px-5 text-[0.9375rem] font-semibold text-realce-texto transition hover:brightness-95"
                     >
                       Reservar combo
                     </Link>
@@ -219,8 +229,8 @@ export default function PaginaInicio() {
           <EncabezadoSeccion titulo="El equipo" descripcion="Barberos con oficio en las dos sucursales." />
           <ul className="mt-12 grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-6">
             {barberos?.map((barbero) => (
-              <li key={barbero.id}>
-                <Avatar nombre={barbero.nombreCompleto} foto={barbero.fotoUrl} className="aspect-square size-auto w-full rounded-none font-display text-4xl ring-0" />
+              <li key={barbero.id} className="group">
+                <Avatar nombre={barbero.nombreCompleto} foto={barbero.fotoUrl} className="aspect-square size-auto w-full rounded-2xl font-display text-4xl shadow-sm ring-1 ring-borde transition group-hover:shadow-md" />
                 <p className="mt-4 text-base font-semibold leading-snug">{barbero.nombreCompleto}</p>
                 <p className="mt-0.5 text-sm text-texto-suave">{sucursales?.find((s) => s.id === barbero.sucursalId)?.nombre}</p>
               </li>
@@ -267,11 +277,12 @@ export default function PaginaInicio() {
               src={IMAGENES.poste}
               alt=""
               loading="lazy"
-              className="foto-bn absolute bottom-0 left-0 aspect-square w-36 border-[6px] border-superficie object-cover sm:w-48"
+              className="foto-editorial absolute bottom-0 left-0 aspect-square w-36 rounded-2xl border-[6px] border-superficie object-cover shadow-xl sm:w-48"
             />
           </div>
         </div>
       </section>
+      {detalle && <DialogoDetalleServicio servicio={detalle.servicio} combo={detalle.combo} alCerrar={() => setDetalle(null)} />}
     </>
   );
 }

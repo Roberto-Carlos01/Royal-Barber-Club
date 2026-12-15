@@ -1,0 +1,10 @@
+node_modules
+dist
+dist-ssr
+dev-dist
+coverage
+.env
+.env.*
+*.local
+*.log
+.git

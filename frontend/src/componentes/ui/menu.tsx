@@ -10,7 +10,7 @@ export function Menu({ disparador, children }: { disparador: ReactNode; children
         <PrimitivaMenu.Content
           align="end"
           sideOffset={6}
-          className="z-50 min-w-48 rounded-md border border-borde bg-superficie p-1 shadow-xl animar-aparicion"
+          className="z-50 min-w-48 rounded-xl border border-borde bg-superficie p-1.5 shadow-xl animar-aparicion"
         >
           {children}
         </PrimitivaMenu.Content>

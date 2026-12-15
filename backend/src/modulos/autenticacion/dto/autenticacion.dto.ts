@@ -33,6 +33,16 @@ export class RegistroDto {
   @IsBoolean()
   @Equals(true, { message: 'Debe aceptar los términos y la política de datos' })
   aceptaTerminos: boolean;
+
+  @ApiProperty({ description: 'Identificador del desafío CAPTCHA' })
+  @IsString()
+  @IsNotEmpty({ message: 'Debe completar el código CAPTCHA' })
+  captchaId: string;
+
+  @ApiProperty({ description: 'Texto ingresado del CAPTCHA' })
+  @IsString()
+  @IsNotEmpty({ message: 'Ingrese el código CAPTCHA' })
+  captchaRespuesta: string;
 }
 
 export class IniciarSesionDto {
@@ -45,6 +55,16 @@ export class IniciarSesionDto {
   @IsString()
   @IsNotEmpty()
   contrasena: string;
+
+  @ApiProperty({ description: 'Identificador del desafío CAPTCHA' })
+  @IsString()
+  @IsNotEmpty({ message: 'Debe completar el código CAPTCHA' })
+  captchaId: string;
+
+  @ApiProperty({ description: 'Texto ingresado del CAPTCHA' })
+  @IsString()
+  @IsNotEmpty({ message: 'Ingrese el código CAPTCHA' })
+  captchaRespuesta: string;
 }
 
 export class TokenDto {

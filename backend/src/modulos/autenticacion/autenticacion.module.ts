@@ -5,6 +5,7 @@ import { PassportModule } from '@nestjs/passport';
 import { AutenticacionServicio } from './autenticacion.servicio';
 import { AutenticacionControlador } from './autenticacion.controlador';
 import { JwtEstrategia } from './jwt.estrategia';
+import { CaptchaServicio } from './captcha.servicio';
 
 @Module({
   imports: [
@@ -18,6 +19,6 @@ import { JwtEstrategia } from './jwt.estrategia';
     }),
   ],
   controllers: [AutenticacionControlador],
-  providers: [AutenticacionServicio, JwtEstrategia],
+  providers: [AutenticacionServicio, JwtEstrategia, CaptchaServicio],
 })
 export class AutenticacionModule {}

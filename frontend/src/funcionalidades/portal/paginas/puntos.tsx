@@ -15,7 +15,7 @@ export default function PaginaPuntos() {
     <div className="mx-auto max-w-4xl px-4 py-10">
       <h1 className="font-display text-4xl">Tarjeta de fidelidad</h1>
       <p className="-mt-1 font-guion text-3xl text-acento">cada visita cuenta</p>
-      <div className="relative mt-10 overflow-hidden bg-bloque p-8 text-bloque-texto sm:p-10">
+      <div className="relative mt-10 overflow-hidden rounded-3xl bg-bloque p-8 text-bloque-texto shadow-xl sm:p-10">
         <div className="trama-lineas absolute inset-0" />
         <Destello className="absolute right-8 top-8 size-8" titilar />
         <Destello className="absolute bottom-10 right-40 size-4" />
@@ -26,19 +26,19 @@ export default function PaginaPuntos() {
             <p className="mt-3 text-sm text-bloque-texto/70">puntos disponibles · equivalen a {moneda(data.equivalenteBolivianos)}</p>
           </div>
           {data.esFrecuente && (
-            <span className="flex items-center gap-2 bg-realce px-4 py-2 text-xs font-medium text-realce-texto">
+            <span className="flex items-center gap-2 rounded-full bg-realce px-4 py-2 text-xs font-semibold text-realce-texto">
               <Award className="size-4" strokeWidth={1.5} /> Cliente frecuente
             </span>
           )}
         </div>
       </div>
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
-        <div className="rounded-md border border-borde/80 bg-superficie p-6">
+        <div className="rounded-2xl border border-borde/80 bg-superficie p-6 shadow-sm">
           <TrendingUp className="size-5 text-acento" strokeWidth={1.5} />
           <p className="mt-3 font-titulo text-sm">Acumula</p>
           <p className="text-sm text-texto-suave">Ganas 1 punto por cada {moneda(data.bolivianosPorPunto)} consumidos.</p>
         </div>
-        <div className="rounded-md border border-borde/80 bg-superficie p-6">
+        <div className="rounded-2xl border border-borde/80 bg-superficie p-6 shadow-sm">
           <Gift className="size-5 text-acento" strokeWidth={1.5} />
           <p className="mt-3 font-titulo text-sm">Canjea</p>
           <p className="text-sm text-texto-suave">Cada punto vale {moneda(data.valorPuntoBolivianos)} de descuento. Pídelo al pagar en caja.</p>

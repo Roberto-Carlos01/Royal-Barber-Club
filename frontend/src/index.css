@@ -3,69 +3,55 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --salvia: #e6ebe8;
-  --salvia-profunda: #d9e1dd;
-  --papel: #f8faf9;
-  --pino: #2b3f36;
-  --pino-noche: #1e2c26;
-  --durazno: #dba58d;
-  --durazno-claro: #ecc7b6;
-  --arcilla: #9c5236;
-  --grafito: #1b2621;
-  --liquen: #46544d;
-  --escarcha: #c8d3ce;
-
-  --fondo: var(--salvia);
-  --superficie: var(--papel);
-  --superficie-2: var(--salvia-profunda);
-  --texto: var(--grafito);
-  --texto-suave: var(--liquen);
-  --borde: var(--escarcha);
-  --primario: var(--pino);
-  --primario-texto: #f3f6f4;
-  --realce: var(--durazno);
-  --realce-texto: var(--grafito);
-  --bloque: var(--pino);
-  --bloque-texto: #e9efec;
-  --acento: var(--arcilla);
-  --exito: #2e7050;
-  --peligro: #a8322a;
-  --aviso: #8a5a0e;
-  --anillo: var(--durazno);
-  --grafico-1: #2b3f36;
-  --grafico-2: #dba58d;
-  --grafico-3: #8fa89c;
-  --grafico-4: #9c5236;
-  --grafico-5: #56655e;
-  --grafico-6: #c9a86a;
+  --fondo: #f7f7f5;
+  --superficie: #ffffff;
+  --superficie-2: #efefe9;
+  --texto: #14151a;
+  --texto-suave: #646873;
+  --borde: #e3e3dd;
+  --primario: #16181d;
+  --primario-texto: #fafafa;
+  --realce: #c95d28;
+  --realce-texto: #ffffff;
+  --bloque: #16181d;
+  --bloque-texto: #f4f4f6;
+  --acento: #c95d28;
+  --exito: #0284c7;
+  --peligro: #dc2626;
+  --aviso: #d97706;
+  --anillo: #c95d28;
+  --grafico-1: #16181d;
+  --grafico-2: #c95d28;
+  --grafico-3: #2563eb;
+  --grafico-4: #7c3aed;
+  --grafico-5: #0891b2;
+  --grafico-6: #eab308;
 }
 
 .dark {
-  --salvia: #121a16;
-  --salvia-profunda: #1d2924;
-  --papel: #17221d;
-  --pino: #a9c9b8;
-  --pino-noche: #0d1411;
-  --durazno: #e2ae96;
-  --durazno-claro: #5a3a2c;
-  --arcilla: #eba386;
-  --grafito: #e5ece8;
-  --liquen: #9db0a7;
-  --escarcha: #2b3a33;
-
-  --primario-texto: #121a16;
-  --realce-texto: #121a16;
-  --bloque: #1f3a2f;
-  --bloque-texto: #e5ece8;
-  --exito: #5fbf8c;
-  --peligro: #f07a6f;
-  --aviso: #e0ad4f;
-  --grafico-1: #a9c9b8;
-  --grafico-2: #e2ae96;
-  --grafico-3: #6f8f80;
-  --grafico-4: #d9826a;
-  --grafico-5: #c4d2cb;
-  --grafico-6: #d8b877;
+  --fondo: #0b0c0f;
+  --superficie: #14161b;
+  --superficie-2: #1d2028;
+  --texto: #f4f4f6;
+  --texto-suave: #9ca3af;
+  --borde: #272b36;
+  --primario: #f4f4f6;
+  --primario-texto: #14151a;
+  --realce: #ea8c5c;
+  --realce-texto: #14151a;
+  --bloque: #181b22;
+  --bloque-texto: #f4f4f6;
+  --acento: #ea8c5c;
+  --exito: #38bdf8;
+  --peligro: #f87171;
+  --aviso: #fbbf24;
+  --anillo: #ea8c5c;
+  --grafico-1: #f4f4f6;
+  --grafico-2: #ea8c5c;
+  --grafico-3: #60a5fa;
+  --grafico-4: #a78bfa;
+  --grafico-5: #22d3ee;
+  --grafico-6: #facc15;
 }
 
 @theme inline {
@@ -86,21 +72,20 @@
   --color-peligro: var(--peligro);
   --color-aviso: var(--aviso);
   --color-anillo: var(--anillo);
-  --color-pino-noche: var(--pino-noche);
   --font-display: 'Marcellus', 'Trajan Pro', serif;
   --font-guion: 'Pinyon Script', cursive;
   --font-sans: 'Jost', system-ui, sans-serif;
-  --radius-sm: 1px;
-  --radius-md: 2px;
-  --radius-lg: 2px;
-  --radius-xl: 3px;
-  --radius-2xl: 4px;
-  --radius-3xl: 4px;
-  --shadow-sm: 0 1px 0 rgb(27 38 33 / 0.05);
-  --shadow-md: 0 2px 6px rgb(27 38 33 / 0.08);
-  --shadow-lg: 0 10px 24px -12px rgb(27 38 33 / 0.28);
-  --shadow-xl: 0 18px 40px -18px rgb(27 38 33 / 0.35);
-  --shadow-2xl: 0 28px 60px -24px rgb(27 38 33 / 0.45);
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.5rem;
+  --radius-3xl: 1.75rem;
+  --shadow-sm: 0 1px 2px rgb(20 21 26 / 0.05);
+  --shadow-md: 0 6px 18px -6px rgb(20 21 26 / 0.1);
+  --shadow-lg: 0 14px 32px -12px rgb(20 21 26 / 0.16);
+  --shadow-xl: 0 22px 48px -16px rgb(20 21 26 / 0.24);
+  --shadow-2xl: 0 32px 64px -20px rgb(20 21 26 / 0.34);
   --ease-navaja: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -164,20 +149,22 @@ body {
 }
 
 ::selection {
-  background: var(--durazno);
-  color: var(--grafito);
+  background: var(--realce);
+  color: var(--realce-texto);
 }
 
 :focus-visible {
   outline-color: var(--anillo);
 }
 
+.foto-editorial,
 .foto-bn {
-  filter: grayscale(1) contrast(1.05);
+  filter: saturate(1.06) contrast(1.03);
 }
 
 .trama-lineas {
-  background-image: repeating-linear-gradient(90deg, transparent 0 22px, rgb(255 255 255 / 0.03) 22px 23px);
+  background-image: radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.08) 1px, transparent 0);
+  background-size: 20px 20px;
 }
 
 @keyframes aparecer {

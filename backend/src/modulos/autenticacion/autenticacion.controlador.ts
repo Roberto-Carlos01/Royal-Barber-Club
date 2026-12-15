@@ -6,7 +6,8 @@ import { Request, Response } from 'express';
 import { Publico } from '../../comun/decoradores/publico.decorador';
 import { UsuarioActual } from '../../comun/decoradores/usuario-actual.decorador';
 import { UsuarioSesion } from '../../comun/interfaces/usuario-sesion.interface';
-import { AutenticacionServicio, ResultadoSesion } from './autenticacion.servicio';
+import { AutenticacionServicio, ContextoAcceso, ResultadoSesion } from './autenticacion.servicio';
+import { CaptchaServicio } from './captcha.servicio';
 import { UsuariosServicio } from '../usuarios/usuarios.servicio';
 import {
   CambiarContrasenaDto,
@@ -28,9 +29,16 @@ export class AutenticacionControlador {
   constructor(
     private readonly servicio: AutenticacionServicio,
     private readonly usuarios: UsuariosServicio,
+    private readonly captcha: CaptchaServicio,
     configuracion: ConfigService,
   ) {
     this.cookieSegura = configuracion.get<string>('ENTORNO') === 'produccion';
+  }
+
+  @Publico()
+  @Get('captcha')
+  generarCaptcha() {
+    return this.captcha.generar();
   }
 
   @Publico()
@@ -56,11 +64,11 @@ export class AutenticacionControlador {
   }
 
   @Publico()
-  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Throttle({ default: { limit: 15, ttl: 60000 } })
   @HttpCode(HttpStatus.OK)
   @Post('iniciar-sesion')
-  async iniciarSesion(@Body() dto: IniciarSesionDto, @Res({ passthrough: true }) respuesta: Response) {
-    return this.responderSesion(await this.servicio.iniciarSesion(dto), respuesta);
+  async iniciarSesion(@Body() dto: IniciarSesionDto, @Req() peticion: Request, @Res({ passthrough: true }) respuesta: Response) {
+    return this.responderSesion(await this.servicio.iniciarSesion(dto, this.contexto(peticion)), respuesta);
   }
 
   @Publico()
@@ -74,7 +82,7 @@ export class AutenticacionControlador {
   @HttpCode(HttpStatus.NO_CONTENT)
   @Post('cerrar-sesion')
   async cerrarSesion(@Req() peticion: Request, @Res({ passthrough: true }) respuesta: Response) {
-    await this.servicio.cerrarSesion(peticion.cookies?.[COOKIE_REFRESCO]);
+    await this.servicio.cerrarSesion(peticion.cookies?.[COOKIE_REFRESCO], this.contexto(peticion));
     respuesta.clearCookie(COOKIE_REFRESCO, { path: '/api/v1/autenticacion' });
   }
 
@@ -115,5 +123,13 @@ export class AutenticacionControlador {
       maxAge: this.servicio.duracionRefrescoMs,
     });
     return { tokenAcceso: resultado.tokenAcceso, usuario: resultado.usuario };
+  }
+
+  private contexto(peticion: Request): ContextoAcceso {
+    const agente = peticion.headers['user-agent'];
+    return {
+      ip: peticion.ip ?? null,
+      navegador: typeof agente === 'string' ? agente.slice(0, 200) : null,
+    };
   }
 }
