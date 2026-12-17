@@ -1,22 +1,38 @@
 import { plainToInstance } from 'class-transformer';
-import { IsIn, IsNotEmpty, IsNumberString, IsOptional, IsString, validateSync } from 'class-validator';
+import { IsIn, IsNotEmpty, IsNumberString, IsOptional, IsString, ValidateIf, validateSync } from 'class-validator';
 
 class VariablesEntorno {
   @IsOptional()
   @IsNumberString()
-  PUERTO: string;
+  PORT?: string;
+
+  @IsOptional()
+  @IsNumberString()
+  PUERTO?: string;
 
   @IsIn(['desarrollo', 'prueba', 'produccion'])
   ENTORNO: string;
 
+  @IsOptional()
+  @IsString()
   @IsNotEmpty()
-  BD_HOST: string;
+  DATABASE_URL?: string;
 
-  @IsNotEmpty()
-  BD_USUARIO: string;
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  BD_SSL?: string;
 
+  @ValidateIf((entorno: VariablesEntorno) => !entorno.DATABASE_URL)
   @IsNotEmpty()
-  BD_NOMBRE: string;
+  BD_HOST?: string;
+
+  @ValidateIf((entorno: VariablesEntorno) => !entorno.DATABASE_URL)
+  @IsNotEmpty()
+  BD_USUARIO?: string;
+
+  @ValidateIf((entorno: VariablesEntorno) => !entorno.DATABASE_URL)
+  @IsNotEmpty()
+  BD_NOMBRE?: string;
 
   @IsString()
   @IsNotEmpty()

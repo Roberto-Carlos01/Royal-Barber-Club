@@ -25,6 +25,7 @@ const COOKIE_REFRESCO = 'token_refresco';
 @Controller('autenticacion')
 export class AutenticacionControlador {
   private readonly cookieSegura: boolean;
+  private readonly cookieSameSite: 'lax' | 'none';
 
   constructor(
     private readonly servicio: AutenticacionServicio,
@@ -32,7 +33,11 @@ export class AutenticacionControlador {
     private readonly captcha: CaptchaServicio,
     configuracion: ConfigService,
   ) {
-    this.cookieSegura = configuracion.get<string>('ENTORNO') === 'produccion';
+    const esProduccion = configuracion.get<string>('ENTORNO') === 'produccion';
+    const urlFrontend = configuracion.get<string>('URL_FRONTEND', '');
+    const esHttps = urlFrontend.toLowerCase().includes('https://');
+    this.cookieSegura = esProduccion && esHttps;
+    this.cookieSameSite = this.cookieSegura ? 'none' : 'lax';
   }
 
   @Publico()
@@ -83,7 +88,12 @@ export class AutenticacionControlador {
   @Post('cerrar-sesion')
   async cerrarSesion(@Req() peticion: Request, @Res({ passthrough: true }) respuesta: Response) {
     await this.servicio.cerrarSesion(peticion.cookies?.[COOKIE_REFRESCO], this.contexto(peticion));
-    respuesta.clearCookie(COOKIE_REFRESCO, { path: '/api/v1/autenticacion' });
+    respuesta.clearCookie(COOKIE_REFRESCO, {
+      path: '/api/v1/autenticacion',
+      httpOnly: true,
+      secure: this.cookieSegura,
+      sameSite: this.cookieSameSite,
+    });
   }
 
   @Publico()
@@ -118,7 +128,7 @@ export class AutenticacionControlador {
     respuesta.cookie(COOKIE_REFRESCO, resultado.tokenRefresco, {
       httpOnly: true,
       secure: this.cookieSegura,
-      sameSite: 'lax',
+      sameSite: this.cookieSameSite,
       path: '/api/v1/autenticacion',
       maxAge: this.servicio.duracionRefrescoMs,
     });

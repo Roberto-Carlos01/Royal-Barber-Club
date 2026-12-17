@@ -46,8 +46,16 @@ export function iniciales(nombre: string) {
     .join('');
 }
 
+export const URL_BASE_API = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
+
 export function urlArchivo(ruta: string | null | undefined) {
-  return ruta ?? undefined;
+  if (!ruta) {
+    return undefined;
+  }
+  if (ruta.startsWith('/archivos/') && URL_BASE_API) {
+    return `${URL_BASE_API}${ruta}`;
+  }
+  return ruta;
 }
 
 export const DIAS_SEMANA = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];

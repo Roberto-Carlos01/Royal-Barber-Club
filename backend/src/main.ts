@@ -14,8 +14,12 @@ async function iniciar() {
   aplicacion.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   aplicacion.use(cookieParser());
   aplicacion.set('trust proxy', 1);
+  const origenes = (process.env.URL_FRONTEND ?? 'http://localhost:5173')
+    .split(',')
+    .map((origen) => origen.trim())
+    .filter(Boolean);
   aplicacion.enableCors({
-    origin: (process.env.URL_FRONTEND ?? 'http://localhost:5173').split(','),
+    origin: origenes,
     credentials: true,
   });
   aplicacion.useGlobalPipes(
@@ -36,8 +40,8 @@ async function iniciar() {
     .build();
   SwaggerModule.setup('api/docs', aplicacion, SwaggerModule.createDocument(aplicacion, documento));
 
-  const puerto = Number(process.env.PUERTO ?? 3000);
-  await aplicacion.listen(puerto);
+  const puerto = Number(process.env.PORT ?? process.env.PUERTO ?? 3000);
+  await aplicacion.listen(puerto, '0.0.0.0');
   Logger.log(`API disponible en http://localhost:${puerto}/api/v1 · Documentación en /api/docs`, 'Arranque');
 }
 

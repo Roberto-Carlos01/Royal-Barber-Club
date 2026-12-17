@@ -5,7 +5,13 @@ import { EVENTOS, EventoBloqueo, EventoCita } from '../../comun/eventos/eventos-
 
 @WebSocketGateway({
   namespace: '/agenda',
-  cors: { origin: process.env.URL_FRONTEND ?? 'http://localhost:5173', credentials: true },
+  cors: {
+    origin: (process.env.URL_FRONTEND ?? 'http://localhost:5173')
+      .split(',')
+      .map((origen) => origen.trim())
+      .filter(Boolean),
+    credentials: true,
+  },
 })
 export class AgendaGateway {
   @WebSocketServer()

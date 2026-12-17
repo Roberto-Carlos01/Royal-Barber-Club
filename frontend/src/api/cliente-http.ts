@@ -1,9 +1,10 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { useSesion } from '@/almacen/sesion.almacen';
+import { URL_BASE_API } from '@/lib/utilidades';
 import type { ErrorApi, RespuestaSesion } from '@/tipos/contratos';
 
 export const http = axios.create({
-  baseURL: '/api/v1',
+  baseURL: `${URL_BASE_API}/api/v1`,
   withCredentials: true,
 });
 
@@ -19,7 +20,7 @@ let refrescoEnCurso: Promise<string | null> | null = null;
 
 async function refrescarToken(): Promise<string | null> {
   try {
-    const { data } = await axios.post<RespuestaSesion>('/api/v1/autenticacion/refrescar', null, { withCredentials: true });
+    const { data } = await axios.post<RespuestaSesion>(`${URL_BASE_API}/api/v1/autenticacion/refrescar`, null, { withCredentials: true });
     useSesion.getState().iniciar(data.tokenAcceso, data.usuario);
     return data.tokenAcceso;
   } catch {
